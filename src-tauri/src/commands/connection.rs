@@ -199,8 +199,41 @@ pub async fn connect_redis(
         tofu_manager: Arc::clone(tofu_manager.inner()),
         app_handle,
         connection_id: id,
+        allow_tofu: true,
     };
     pool.connect_with_config(config, Some(&context)).await
+}
+
+/// 手动重新连接到 Redis 服务器（从磁盘重新加载最新配置，不关闭前端工作区）
+#[tauri::command]
+pub async fn reconnect_redis(
+    store: State<'_, ConnectionStore>,
+    pool: State<'_, RedisClientManager>,
+    known_hosts: State<'_, Arc<SshKnownHostsStore>>,
+    tofu_manager: State<'_, Arc<SshTofuManager>>,
+    app_handle: tauri::AppHandle,
+    id: String,
+) -> Result<(), String> {
+    let connections = store.load_connections()?;
+    let config = connections
+        .iter()
+        .find(|c| c.id == id)
+        .ok_or_else(|| "error.connection.not_found".to_string())?;
+
+    let context = SshTunnelContext {
+        known_hosts: Arc::clone(known_hosts.inner()),
+        tofu_manager: Arc::clone(tofu_manager.inner()),
+        app_handle,
+        connection_id: id,
+        allow_tofu: true,
+    };
+    pool.reconnect_with_config(config, Some(&context)).await
+}
+
+/// 主动 PING 探测已建立的连接并返回延迟（毫秒）；失败时唤醒后台重连
+#[tauri::command]
+pub async fn ping_redis(pool: State<'_, RedisClientManager>, id: String) -> Result<u64, String> {
+    pool.ping_session(&id).await
 }
 
 /// 断开 Redis 连接
@@ -235,6 +268,7 @@ pub async fn test_connection(
         tofu_manager: Arc::clone(tofu_manager.inner()),
         app_handle,
         connection_id: stored.id.clone(),
+        allow_tofu: true,
     };
     let (endpoint, tunnel) = prepare_data_endpoint(&stored, Some(&context)).await?;
     let client = endpoint

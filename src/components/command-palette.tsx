@@ -13,8 +13,9 @@ import {
 } from "@/components/ui/command";
 import { useAppStore } from "@/stores/app-store";
 import type { TabType } from "@/stores/app-store";
-import { useConnectionStore } from "@/stores/connection-store";
+import { isSessionOpen, useConnectionStore } from "@/stores/connection-store";
 import { useBrowserStore } from "@/stores/browser-store";
+import { useConnectionActions } from "@/hooks/use-connection-actions";
 import {
   Plus,
   Terminal,
@@ -54,9 +55,18 @@ export function CommandPalette() {
     sidebarCollapsed,
     toggleSidebar,
   } = useAppStore();
-  const { openDialog } = useConnectionStore();
+  const { openDialog, activeConnectionId, connectionStatus } =
+    useConnectionStore();
+  const { reconnect } = useConnectionActions();
   const { refreshKeys, selectedKey } = useBrowserStore();
   const { theme, setTheme } = useTheme();
+  const activeStatus = activeConnectionId
+    ? connectionStatus[activeConnectionId]
+    : undefined;
+  const canReconnect =
+    activeConnectionId !== null &&
+    isSessionOpen(activeStatus) &&
+    activeStatus !== "reconnecting";
 
   const close = useCallback(
     () => setCommandPaletteOpen(false),
@@ -74,8 +84,8 @@ export function CommandPalette() {
   );
 
   /** 连接相关命令 */
-  const connectionCommands: CommandEntry[] = useMemo(
-    () => [
+  const connectionCommands: CommandEntry[] = useMemo(() => {
+    const items: CommandEntry[] = [
       {
         id: "new-connection",
         label: t("commandPalette.newConnection"),
@@ -83,9 +93,18 @@ export function CommandPalette() {
         shortcut: "⌘N",
         action: () => run(() => openDialog()),
       },
-    ],
-    [t, run, openDialog],
-  );
+    ];
+    if (canReconnect && activeConnectionId) {
+      items.push({
+        id: "reconnect-connection",
+        label: t("commandPalette.reconnect"),
+        icon: <RefreshCw className="w-4 h-4" />,
+        requiresConnection: true,
+        action: () => run(() => reconnect(activeConnectionId)),
+      });
+    }
+    return items;
+  }, [t, run, openDialog, canReconnect, activeConnectionId, reconnect]);
 
   /** 浏览器操作命令 */
   const browserCommands: CommandEntry[] = useMemo(

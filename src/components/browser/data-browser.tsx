@@ -3,7 +3,11 @@
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBrowserStore, type KeyEntry } from "@/stores/browser-store";
-import { useConnectionStore } from "@/stores/connection-store";
+import {
+  isSessionOpen,
+  useConnectionStore,
+  type ConnectionStatus,
+} from "@/stores/connection-store";
 import {
   scanKeys,
   getDbInfo,
@@ -187,10 +191,17 @@ export function DataBrowser() {
     };
   }, []);
 
+  const activeStatus = activeConnectionId
+    ? connectionStatus[activeConnectionId]
+    : undefined;
   const connectedId =
-    activeConnectionId && connectionStatus[activeConnectionId] === "connected"
+    activeConnectionId && isSessionOpen(activeStatus)
       ? activeConnectionId
       : null;
+  const prevStatusRef = useRef<{
+    id: string | null;
+    status?: ConnectionStatus;
+  }>({ id: null, status: undefined });
 
   /** 收藏持久化 — 加载（tauri-plugin-store 或 localStorage） */
   useEffect(() => {
@@ -361,6 +372,43 @@ export function DataBrowser() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connectedId, selectedDb]);
+
+  /** 连接从 reconnecting/lost 恢复为 connected 时，静默刷新 db 信息并补齐未完成的加载 */
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = { id: connectedId, status: activeStatus };
+
+    const recovered =
+      connectedId !== null &&
+      prev.id === connectedId &&
+      (prev.status === "reconnecting" || prev.status === "lost") &&
+      activeStatus === "connected";
+
+    if (!recovered) return;
+
+    getDbInfo(connectedId)
+      .then((info) => setDbList(info.db_sizes, info.db_count))
+      .catch(() => {});
+
+    if (loadedKeys.length === 0 && !scanComplete && !loading) {
+      loadKeys(true);
+    }
+
+    if (selectedKey && !keyInfo && !keyExpired) {
+      useBrowserStore.getState().setSelectedKey(selectedKey);
+    }
+  }, [
+    connectedId,
+    activeStatus,
+    loadedKeys.length,
+    scanComplete,
+    loading,
+    selectedKey,
+    keyInfo,
+    keyExpired,
+    setDbList,
+    loadKeys,
+  ]);
 
   /** 处理已过期或不存在的 Key — 仅标记过期状态，不自动刷新列表 */
   const handleExpiredKey = useCallback(() => {

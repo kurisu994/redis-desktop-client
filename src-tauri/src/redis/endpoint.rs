@@ -68,10 +68,28 @@ impl RedisEndpoint {
     pub async fn open_manager(&self, db: u32) -> Result<redis::aio::ConnectionManager, String> {
         let client = self.open_client(db)?;
         client
-            .get_connection_manager()
+            .get_connection_manager_with_config(connection_manager_config())
             .await
             .map_err(|e| sanitize_redis_error(&e.to_string()))
     }
+}
+
+/// 构建带 TCP Keepalive 与合理超时的 ConnectionManager 配置。
+///
+/// 既防止半开 TCP 连接长时间卡死，又保留足够宽裕的响应超时以免误杀大值读写或慢命令。
+fn connection_manager_config() -> redis::aio::ConnectionManagerConfig {
+    let keepalive = redis::io::tcp::socket2::TcpKeepalive::new()
+        .with_time(std::time::Duration::from_secs(20))
+        .with_interval(std::time::Duration::from_secs(10));
+    let tcp_settings = redis::io::tcp::TcpSettings::default()
+        .set_nodelay(true)
+        .set_keepalive(keepalive);
+    redis::aio::ConnectionManagerConfig::new()
+        .set_connection_timeout(std::time::Duration::from_secs(10))
+        .set_response_timeout(std::time::Duration::from_secs(30))
+        .set_number_of_retries(2)
+        .set_max_delay(2_000)
+        .set_tcp_settings(tcp_settings)
 }
 
 /// TLS 是否走 redis-rs 的 `#insecure`。

@@ -102,3 +102,11 @@ main 发布提交 f6919c1 的六项 CI 全成功后推送 v0.2.11 标签，Relea
 
 - 已提交 2c71c94 并推 origin/fix/review-frontend-export（非强推）。
 
+
+## 2026-12-25 — 连接心跳维护与无缝原地重连
+
+- 修复 `russh` 隧道误将 `inactivity_timeout` 当作心跳导致空闲 1 小时自断的问题，改为 `keepalive_interval = 15s`、`keepalive_max = 3`、`inactivity_timeout = None`、`nodelay = true`，并补充 `SshTunnelHealth` 与后台重连 `allow_tofu = false` 安全边界。
+- 为 `RedisEndpoint::open_manager` 配置 TCP Keepalive（20s/10s）、10s 连接超时与 30s 响应超时。
+- 新增 `src-tauri/src/redis/heartbeat.rs`，为每个会话绑定受 `generation` 令牌保护的 25s 全已开 DB 心跳任务：支持断线退避自动重建、永久认证/安全错误熔断止损，以及通过 `Notify` 响应 `ping_redis` 唤醒即时探活。
+- 新增 `reconnect_redis` / `ping_redis` 命令与 `redis://connection-status` 事件；前端扩展 `reconnecting` / `lost` 状态并通过 `isSessionOpen` 在断线重连期间保留工作区与 Tab，提供断线顶部横幅、右键重连、断线项双击与 ⌘K 命令面板重连入口，并在窗口恢复可见/聚焦时自动节流探活。
+

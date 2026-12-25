@@ -8,6 +8,11 @@
 
 ## [Unreleased]
 
+### ✨ 新功能
+
+- 新增全链路连接心跳保活与自动/手动原地重连：SSH 隧道改用 15 秒间隔 `keepalive@openssh.com` 并移除 1 小时空闲自断超时；Redis 连接池启用 TCP Keepalive（20s/10s）与合理连接/响应超时；会话后台每 25 秒对全部已打开的 DB 发送 `PING` 保活并在断线时退避自动重建（后台静默重连不弹 SSH TOFU 弹窗，认证/安全错误立即熔断停止重试）。
+- 新增 `reconnect_redis` 与 `ping_redis` 命令及 `redis://connection-status` 状态推送事件；窗口从后台/休眠恢复时自动节流探活，断线或重连期间保留前端 Tab 与数据浏览上下文，并提供顶部断线横幅、连接右键菜单、断线项双击与 ⌘K 命令面板一键原地重连。
+
 ### 🐛 修复
 
 - 按数据库隔离 Redis 连接，Browser / CLI 不再共用一条会 `SELECT` 的连接。

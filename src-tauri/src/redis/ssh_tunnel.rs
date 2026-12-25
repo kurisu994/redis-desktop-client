@@ -4,6 +4,7 @@ use russh::client::{self, AuthResult, Config, Handle, Handler};
 use russh::keys::{load_secret_key, ssh_key, PrivateKeyWithHashAlg};
 use std::net::SocketAddr;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::Emitter;
@@ -13,17 +14,22 @@ use tokio::sync::Mutex as TokioMutex;
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
 
-/// SSH 隧道空闲超时（用于 `russh` 心跳与断连判定）
-const TUNNEL_INACTIVITY: Duration = Duration::from_secs(3600);
+/// SSH 隧道心跳间隔：空闲时每 15 秒发送一次 `keepalive@openssh.com`
+const SSH_KEEPALIVE_INTERVAL: Duration = Duration::from_secs(15);
+/// 连续多少次心跳无服务端响应后判定 SSH 连接已断开（约 45 秒）
+const SSH_KEEPALIVE_MAX: usize = 3;
 /// TOFU 弹窗等待超时，避免前端未响应时连接流程永久挂起
 const TOFU_DECISION_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// SSH 隧道建立所需上下文 — 由调用方（Tauri 命令层）注入
+#[derive(Clone)]
 pub struct SshTunnelContext {
     pub known_hosts: Arc<SshKnownHostsStore>,
     pub tofu_manager: Arc<SshTofuManager>,
     pub app_handle: tauri::AppHandle,
     pub connection_id: String,
+    /// 是否允许遇到未信任主机时弹出 TOFU 确认弹窗（后台自动重连时为 false）
+    pub allow_tofu: bool,
 }
 
 /// SSH 隧道错误 — 每个变体对应一个前端 i18n key，避免泄露后端语言
@@ -87,6 +93,7 @@ struct KnownHostsValidator {
     hop_index: usize,
     host: String,
     port: u16,
+    allow_tofu: bool,
     /// 用于在 `connect_stream` 失败后将具体错误透传回调用方
     result: Arc<Mutex<Option<SshTunnelError>>>,
 }
@@ -130,6 +137,19 @@ impl Handler for KnownHostsValidator {
                 Ok(false)
             }
             Ok(None) => {
+                if !self.allow_tofu {
+                    log::warn!(
+                        "SSH 静默重连遇到未信任主机：{}:{}（第 {} 跳），已跳过 TOFU 弹窗",
+                        self.host,
+                        self.port,
+                        self.hop_index
+                    );
+                    if let Ok(mut r) = self.result.lock() {
+                        *r = Some(SshTunnelError::HostKeyRejected);
+                    }
+                    return Ok(false);
+                }
+
                 // 未知主机：进入 TOFU 流程
                 let rx = match self
                     .tofu_manager
@@ -212,10 +232,42 @@ impl Handler for KnownHostsValidator {
     }
 }
 
+/// SSH 隧道轻量存活检查句柄 — 可在锁外检查本地转发任务与各跳会话状态
+#[derive(Clone)]
+pub struct SshTunnelHealth {
+    accept_closed: Arc<AtomicBool>,
+    sessions: Vec<SharedSession>,
+}
+
+impl SshTunnelHealth {
+    /// 本地转发任务已退出，或任一跳板 SSH 会话已关闭时返回 true
+    pub async fn is_closed(&self) -> bool {
+        if self.accept_closed.load(Ordering::Relaxed) {
+            return true;
+        }
+        for session in &self.sessions {
+            if session.lock().await.is_closed() {
+                return true;
+            }
+        }
+        false
+    }
+}
+
+/// 保证 accept_task 无论是正常退出、panic 还是被 abort，都会把关闭标记置为 true
+struct AcceptClosedGuard(Arc<AtomicBool>);
+
+impl Drop for AcceptClosedGuard {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+}
+
 /// SSH 隧道句柄 — drop 时关闭本地 listener 与所有跳板 session
 pub struct SshTunnel {
     local_addr: SocketAddr,
     accept_task: JoinHandle<()>,
+    accept_closed: Arc<AtomicBool>,
     /// 持有所有跳板 session 引用直到 drop。中间跳板若提前 drop，
     /// 派生在其上的下一跳 channel stream 会失活，因此必须整链保活
     _sessions: Vec<SharedSession>,
@@ -227,11 +279,25 @@ impl SshTunnel {
         self.local_addr
     }
 
+    /// 返回可克隆的健康检查句柄，供心跳任务在无锁状态下探测隧道存活
+    pub fn health(&self) -> SshTunnelHealth {
+        SshTunnelHealth {
+            accept_closed: Arc::clone(&self.accept_closed),
+            sessions: self._sessions.clone(),
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn test_handle(local_addr: SocketAddr) -> Self {
+        let accept_closed = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&accept_closed);
         Self {
             local_addr,
-            accept_task: tokio::spawn(async {}),
+            accept_task: tokio::spawn(async move {
+                let _guard = AcceptClosedGuard(flag);
+                std::future::pending::<()>().await;
+            }),
+            accept_closed,
             _sessions: Vec::new(),
         }
     }
@@ -239,6 +305,7 @@ impl SshTunnel {
 
 impl Drop for SshTunnel {
     fn drop(&mut self) {
+        self.accept_closed.store(true, Ordering::Relaxed);
         self.accept_task.abort();
     }
 }
@@ -261,7 +328,10 @@ pub async fn open(
     }
 
     let config = Arc::new(Config {
-        inactivity_timeout: Some(TUNNEL_INACTIVITY),
+        inactivity_timeout: None,
+        keepalive_interval: Some(SSH_KEEPALIVE_INTERVAL),
+        keepalive_max: SSH_KEEPALIVE_MAX,
+        nodelay: true,
         ..Default::default()
     });
 
@@ -278,11 +348,13 @@ pub async fn open(
         hop_index: 0,
         host: first.host.clone(),
         port: first.port,
+        allow_tofu: context.allow_tofu,
         result: result.clone(),
     };
     let tcp = TcpStream::connect((first.host.as_str(), first.port))
         .await
         .map_err(|e| SshTunnelError::ConnectFailed(e.to_string()))?;
+    let _ = tcp.set_nodelay(true);
     let mut current = client::connect_stream(config.clone(), tcp, handler)
         .await
         .map_err(|e| {
@@ -310,6 +382,7 @@ pub async fn open(
             hop_index,
             host: next_hop.host.clone(),
             port: next_hop.port,
+            allow_tofu: context.allow_tofu,
             result: result.clone(),
         };
         let channel = {
@@ -350,8 +423,11 @@ pub async fn open(
     let last_session = sessions.last().expect("已建立至少一个 session").clone();
     let sessions_for_task = sessions.clone();
     let target_host = target_host.to_string();
+    let accept_closed = Arc::new(AtomicBool::new(false));
+    let accept_closed_for_task = Arc::clone(&accept_closed);
 
     let accept_task = tokio::spawn(async move {
+        let _closed_guard = AcceptClosedGuard(accept_closed_for_task);
         // 持有所有跳板 session 引用直到任务结束（含中间跳板）
         let _keep_alive = sessions_for_task;
         loop {
@@ -394,6 +470,7 @@ pub async fn open(
     Ok(SshTunnel {
         local_addr,
         accept_task,
+        accept_closed,
         _sessions: sessions,
     })
 }

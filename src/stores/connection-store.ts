@@ -135,7 +135,19 @@ export interface TestResult {
   message: string;
 }
 
-type ConnectionStatus = "connected" | "disconnected" | "connecting";
+export type ConnectionStatus =
+  | "connected"
+  | "disconnected"
+  | "connecting"
+  | "reconnecting"
+  | "lost";
+
+/** 判断连接会话是否处于已打开状态（含重连中与断线待重连，避免意外卸载用户工作区） */
+export function isSessionOpen(status?: ConnectionStatus): boolean {
+  return (
+    status === "connected" || status === "reconnecting" || status === "lost"
+  );
+}
 
 interface ConnectionState {
   /** 所有连接配置 */

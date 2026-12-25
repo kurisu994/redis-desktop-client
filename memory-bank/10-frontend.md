@@ -60,7 +60,7 @@ src/
 │   │       └── json-validation-error.tsx / add-field-dialog.tsx / value-editor-utils.ts
 │   ├── cli/                          # cli-console / command-input / terminal-output
 │   ├── connection/                   # connection-dialog + 连接导入导出对话框
-│   ├── layout/                       # title-bar / sidebar / tab-bar / settings-page / welcome-page 等
+│   ├── layout/                       # title-bar / sidebar / tab-bar / connection-banner / settings-page / welcome-page 等
 │   ├── monitor/                      # monitor-page / server-info / realtime-charts / slow-log / log-panel
 │   ├── pubsub/                       # pubsub-page / message-list
 │   ├── ui/                           # shadcn/ui 基础组件（18 个）
@@ -72,6 +72,7 @@ src/
 │   └── ssh-tofu-dialog.tsx           # SSH 首次连接指纹确认
 ├── hooks/                            # use-global-shortcuts / use-connection-drag
 │                                     # use-update-checker / use-ssh-tofu-listener
+│                                     # use-connection-actions / use-connection-heartbeat
 ├── stores/                           # Zustand × 6（见下）
 ├── lib/                              # tauri-api.ts（IPC 封装）/ update-settings.ts / utils.ts
 └── i18n/                             # index.ts + locales/{en-US,zh-CN}.json
@@ -92,7 +93,8 @@ src/
 
 ## 前端设计模式
 
-- **IPC 封装层**：所有 Tauri IPC 调用统一走 `lib/tauri-api.ts`（底层是 Tauri `invoke`），提供 Mock 实现支持浏览器环境调试（`just dev-web`）。后端推送走 Event 通道。
+- **IPC 封装层**：所有 Tauri IPC 调用统一走 `lib/tauri-api.ts`（底层是 Tauri `invoke`），提供 Mock 实现支持浏览器环境调试（`just dev-web`）。后端推送走 Event 通道（含 `redis://connection-status` 实时连接状态同步）。
+- **会话保持与原地重连**：`ConnectionStatus` 包含 `connected` / `disconnected` / `connecting` / `reconnecting` / `lost`；处于 `reconnecting` 或 `lost` 时通过 `isSessionOpen` 保持主工作区不卸载、不丢失 Tab 与浏览上下文，并通过顶部 `ConnectionBanner`、右键菜单、双击断线项和 ⌘K 命令面板提供原地重连；窗口恢复可见/聚焦时自动节流调用 `ping_redis` 触发即时探活。
 - **组件拆分**：值查看器按数据类型拆分独立模块（`viewers/`），`value-viewer.tsx` 退化为路由分发（v0.2.3 重构，从 1783 行拆为 14 个文件）。
 - **国际化**：i18next + react-i18next，翻译资源按模块分 key（common / connection / browser / cli / monitor / pubsub / settings / update / shortcuts / errorBoundary / confirm / dataExport / dataImport），LanguageDetector 自动持久化偏好。
 - **错误边界**：根级 `ErrorBoundary` 捕获渲染异常 + 降级 UI；`ReleaseNotesMarkdown` 单独包错误边界，异常时降级为纯文本（v0.2.8）。

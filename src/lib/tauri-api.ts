@@ -129,6 +129,10 @@ function handleMock<T>(cmd: string, args?: Record<string, unknown>): T {
       } as T;
     case "connect_redis":
       return undefined as T;
+    case "reconnect_redis":
+      return undefined as T;
+    case "ping_redis":
+      return 1 as T;
     case "disconnect_redis":
       return undefined as T;
 
@@ -471,9 +475,26 @@ export async function testConnection(
   return invoke<TestResult>("test_connection", { config });
 }
 
+/** 后端通过 redis://connection-status 事件推送的连接状态变化 */
+export interface ConnectionStatusEvent {
+  id: string;
+  status: "connected" | "reconnecting" | "lost" | "disconnected";
+  error?: string | null;
+}
+
 /** 连接到 Redis */
 export async function connectRedis(id: string): Promise<void> {
   return invoke("connect_redis", { id });
+}
+
+/** 手动重新连接到 Redis（保留前端工作区状态，重建后端会话与隧道） */
+export async function reconnectRedis(id: string): Promise<void> {
+  return invoke("reconnect_redis", { id });
+}
+
+/** 主动 PING 探测已连接的 Redis 并返回延迟（ms）；失败时唤醒后端自动重连 */
+export async function pingRedis(id: string): Promise<number> {
+  return invoke<number>("ping_redis", { id });
 }
 
 /** 断开 Redis 连接 */

@@ -2,24 +2,19 @@
 
 import { useTranslation } from "react-i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { useAppStore } from "@/stores/app-store";
 import {
+  isSessionOpen,
   useConnectionStore,
   type ConnectionConfig,
 } from "@/stores/connection-store";
 import { useBrowserStore, type DbSize } from "@/stores/browser-store";
-import { useCliStore } from "@/stores/cli-store";
-import { usePubSubStore } from "@/stores/pubsub-store";
-import { useMonitorStore } from "@/stores/monitor-store";
+import { useConnectionActions } from "@/hooks/use-connection-actions";
 import {
-  connectRedis,
-  disconnectRedis,
   deleteConnection as deleteConnectionApi,
   duplicateConnection,
   listConnections,
   getDbInfo,
-  translateIpcError,
 } from "@/lib/tauri-api";
 import type { DragProps } from "@/hooks/use-connection-drag";
 
@@ -28,19 +23,26 @@ function ContextMenuItem({
   children,
   onClick,
   danger,
+  disabled,
 }: {
   children: React.ReactNode;
   onClick: () => void;
   danger?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <button
+      disabled={disabled}
       className={`w-full text-left px-3 py-1.5 text-sm transition-colors ${
-        danger
-          ? "text-destructive hover:bg-destructive/10"
-          : "text-foreground hover:bg-accent"
+        disabled
+          ? "opacity-50 cursor-not-allowed text-muted-foreground"
+          : danger
+            ? "text-destructive hover:bg-destructive/10"
+            : "text-foreground hover:bg-accent"
       }`}
-      onClick={onClick}
+      onClick={() => {
+        if (!disabled) onClick();
+      }}
     >
       {children}
     </button>
@@ -60,10 +62,10 @@ export function ConnectionItem({
     connectionStatus,
     activeConnectionId,
     setActiveConnection,
-    setConnectionStatus,
     setConnections,
     openDialog,
   } = useConnectionStore();
+  const { connect, reconnect, disconnect } = useConnectionActions();
   const {
     selectedDb,
     setSelectedDb,
@@ -83,6 +85,7 @@ export function ConnectionItem({
   const status = connectionStatus[connection.id] || "disconnected";
   const isActive = activeConnectionId === connection.id;
   const isConnected = status === "connected";
+  const sessionOpen = isSessionOpen(status);
 
   /** 连接成功后加载 db 信息 */
   useEffect(() => {
@@ -96,34 +99,14 @@ export function ConnectionItem({
       .catch(console.error);
   }, [isConnected, connection.id, isActive, setDbList]);
 
-  /** 连接 Redis */
-  const doConnect = useCallback(async () => {
-    setConnectionStatus(connection.id, "connecting");
-    try {
-      await connectRedis(connection.id);
-      setConnectionStatus(connection.id, "connected");
-      setActiveConnection(connection.id);
-      setConnectionId(connection.id);
-    } catch (err) {
-      setConnectionStatus(connection.id, "disconnected");
-      toast.error(t("connection.testFailed"), {
-        description: translateIpcError(err, t),
-      });
-    }
-  }, [
-    connection.id,
-    setConnectionStatus,
-    setActiveConnection,
-    setConnectionId,
-    t,
-  ]);
-
-  /** 双击连接（已连接时不做操作，仅未连接时才发起连接） */
+  /** 双击连接：未连接时发起连接，意外断线时原地重连 */
   const handleDoubleClick = useCallback(async () => {
-    if (!isConnected) {
-      await doConnect();
+    if (status === "disconnected") {
+      await connect(connection.id);
+    } else if (status === "lost") {
+      await reconnect(connection.id);
     }
-  }, [isConnected, doConnect]);
+  }, [status, connect, reconnect, connection.id]);
 
   /** 关闭右键菜单 */
   useEffect(() => {
@@ -135,19 +118,9 @@ export function ConnectionItem({
 
   /** 菜单操作 */
   const menuActions = {
-    connect: doConnect,
-    disconnect: async () => {
-      await disconnectRedis(connection.id);
-      setConnectionStatus(connection.id, "disconnected");
-      // 清空选中的 key 和浏览器状态
-      resetBrowser();
-      // 关闭 CLI、Pub/Sub、Monitor 等 tab 页
-      useAppStore.getState().closeAllClosableTabs();
-      // 清理各 store 状态
-      useCliStore.getState().removeTabsByConnection(connection.id);
-      usePubSubStore.getState().resetPubSub();
-      useMonitorStore.getState().resetMonitor();
-    },
+    connect: () => connect(connection.id),
+    reconnect: () => reconnect(connection.id),
+    disconnect: () => disconnect(connection.id),
     edit: () => openDialog(connection),
     duplicate: async () => {
       // 机密只在后端复制。列表里的配置已经脱敏，不能再整份 save。
@@ -164,6 +137,16 @@ export function ConnectionItem({
       }
     },
   };
+
+  /** 连接状态圆点样式 */
+  const statusDotClass =
+    status === "connected"
+      ? "bg-green-500"
+      : status === "connecting" || status === "reconnecting"
+        ? "bg-yellow-500 animate-pulse"
+        : status === "lost"
+          ? "bg-red-500"
+          : "bg-muted-foreground/30";
 
   return (
     <>
@@ -185,9 +168,7 @@ export function ConnectionItem({
             setContextMenu({ visible: true, x: e.clientX, y: e.clientY });
           }}
         >
-          <span
-            className={`w-2 h-2 rounded-full shrink-0 ${status === "connected" ? "bg-green-500" : status === "connecting" ? "bg-yellow-500 animate-pulse" : "bg-muted-foreground/30"}`}
-          />
+          <span className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`} />
           <span className="truncate flex-1 text-left">
             {connection.name || `${connection.host}:${connection.port}`}
           </span>
@@ -199,8 +180,8 @@ export function ConnectionItem({
         </button>
       </div>
 
-      {/* 已连接时显示 db 子列表 */}
-      {isConnected && (
+      {/* 已打开会话时保持显示 db 子列表（含重连中与断线态，避免列表闪烁） */}
+      {sessionOpen && (
         <div className="ml-5 mt-0.5 space-y-0.5">
           {Array.from({ length: Math.min(dbCount, 16) }, (_, i) => {
             const size = dbSizes.find((d) => d.db === i)?.size ?? 0;
@@ -234,14 +215,27 @@ export function ConnectionItem({
           className="fixed z-50 min-w-[160px] bg-popover border rounded-lg shadow-lg py-1"
           style={{ left: contextMenu.x, top: contextMenu.y }}
         >
-          {!isConnected ? (
-            <ContextMenuItem onClick={menuActions.connect}>
+          {!sessionOpen ? (
+            <ContextMenuItem
+              onClick={menuActions.connect}
+              disabled={status === "connecting"}
+            >
               {t("connection.connect")}
             </ContextMenuItem>
           ) : (
-            <ContextMenuItem onClick={menuActions.disconnect}>
-              {t("connection.disconnect")}
-            </ContextMenuItem>
+            <>
+              <ContextMenuItem
+                onClick={menuActions.reconnect}
+                disabled={status === "reconnecting"}
+              >
+                {status === "reconnecting"
+                  ? t("connection.reconnecting")
+                  : t("connection.reconnect")}
+              </ContextMenuItem>
+              <ContextMenuItem onClick={menuActions.disconnect}>
+                {t("connection.disconnect")}
+              </ContextMenuItem>
+            </>
           )}
           <div className="h-px bg-border my-1" />
           <ContextMenuItem onClick={menuActions.edit}>

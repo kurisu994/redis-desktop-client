@@ -1,7 +1,7 @@
 "use client";
 
 import { useAppStore } from "@/stores/app-store";
-import { useConnectionStore } from "@/stores/connection-store";
+import { isSessionOpen, useConnectionStore } from "@/stores/connection-store";
 
 /** 侧边栏底部导航按钮 — 打开或激活对应 Tab */
 export function SidebarNavButton({
@@ -18,12 +18,12 @@ export function SidebarNavButton({
 }) {
   const { tabs, activeTabId, openTab } = useAppStore();
   const { activeConnectionId, connectionStatus } = useConnectionStore();
-  const isConnected =
+  const hasOpenSession =
     activeConnectionId !== null &&
-    connectionStatus[activeConnectionId] === "connected";
+    isSessionOpen(connectionStatus[activeConnectionId]);
   const activeTab = tabs.find((t) => t.id === activeTabId);
   const isActive = activeTab?.type === view;
-  const enabled = alwaysEnabled || isConnected;
+  const enabled = alwaysEnabled || hasOpenSession;
 
   return (
     <button

@@ -63,6 +63,8 @@ pub fn run() {
             commands::connection::delete_connection,
             commands::connection::list_connections,
             commands::connection::connect_redis,
+            commands::connection::reconnect_redis,
+            commands::connection::ping_redis,
             commands::connection::disconnect_redis,
             commands::connection::reorder_connections,
             commands::connection::duplicate_connection,

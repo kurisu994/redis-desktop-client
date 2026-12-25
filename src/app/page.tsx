@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { TitleBar } from "@/components/layout/title-bar";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TabBar } from "@/components/layout/tab-bar";
+import { ConnectionBanner } from "@/components/layout/connection-banner";
 import { WelcomePage } from "@/components/layout/welcome-page";
 import { ConnectionDialog } from "@/components/connection/connection-dialog";
 import { CommandPalette } from "@/components/command-palette";
@@ -16,13 +17,14 @@ import { SettingsPage } from "@/components/layout/settings-page";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { UpdateDialog } from "@/components/update-dialog";
 import { SshTofuDialog } from "@/components/ssh-tofu-dialog";
-import { useConnectionStore } from "@/stores/connection-store";
+import { isSessionOpen, useConnectionStore } from "@/stores/connection-store";
 import { useMonitorStore } from "@/stores/monitor-store";
 import { stopMonitor } from "@/lib/tauri-api";
 import { useAppStore } from "@/stores/app-store";
 import { useGlobalShortcuts } from "@/hooks/use-global-shortcuts";
 import { useUpdateChecker } from "@/hooks/use-update-checker";
 import { useSshTofuListener } from "@/hooks/use-ssh-tofu-listener";
+import { useConnectionHeartbeat } from "@/hooks/use-connection-heartbeat";
 
 /** 应用主页 — 三栏布局 */
 export default function Home() {
@@ -39,6 +41,9 @@ export default function Home() {
 
   // 监听 SSH TOFU 确认请求
   const { currentRequest, accept, reject, dismiss } = useSshTofuListener();
+
+  // 监听连接心跳状态事件与窗口唤醒探活
+  useConnectionHeartbeat();
 
   // 监控日志生命周期：关闭 monitor tab 或断开连接时停止后台 MONITOR
   const prevConnRef = useRef(activeConnectionId);
@@ -69,10 +74,10 @@ export default function Home() {
     }
   }, [tabs, activeConnectionId]);
 
-  // 判断当前是否有已连接的连接
-  const isConnected =
+  // 判断当前是否有已打开的连接会话（含重连中与断线待重连，避免卸载工作区）
+  const hasOpenSession =
     activeConnectionId !== null &&
-    connectionStatus[activeConnectionId] === "connected";
+    isSessionOpen(connectionStatus[activeConnectionId]);
 
   // 获取当前活跃 Tab 的类型
   const activeTab = tabs.find((t) => t.id === activeTabId);
@@ -82,7 +87,7 @@ export default function Home() {
   const renderMainContent = () => {
     // 设置页面无需连接
     if (activeType === "settings") return <SettingsPage />;
-    if (!isConnected) return <WelcomePage />;
+    if (!hasOpenSession) return <WelcomePage />;
     switch (activeType) {
       case "cli":
         return <CliConsole />;
@@ -102,6 +107,7 @@ export default function Home() {
         <Sidebar />
         <div className="flex-1 flex flex-col overflow-hidden">
           <TabBar />
+          {activeType !== "settings" && hasOpenSession && <ConnectionBanner />}
           <main className="flex-1 flex overflow-hidden">
             <ErrorBoundary>{renderMainContent()}</ErrorBoundary>
           </main>
