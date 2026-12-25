@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+### 🔧 变更
+
+- 将项目许可证从 MIT 更改为 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（SPDX：`LicenseRef-MITNC-1.0`）。
+
 ---
 
 ## [0.2.12] — 2026-12-25

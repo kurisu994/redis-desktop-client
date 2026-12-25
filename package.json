@@ -1,6 +1,7 @@
 {
   "name": "redis-desktop-client",
   "version": "0.2.12",
+  "license": "SEE LICENSE IN LICENSE",
   "private": true,
   "type": "module",
   "scripts": {

@@ -116,3 +116,10 @@ main 发布提交 f6919c1 的六项 CI 全成功后推送 v0.2.11 标签，Relea
 - 同步 `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.lock` 与记忆银行版本至 `0.2.12`，将 `CHANGELOG.md` 的 `[Unreleased]` 归档至 `## [0.2.12] — 2026-12-25`。
 - 准备提交 `v0.2.12` 发布 Commit，推送 `main` 并创建推送 `v0.2.12` annotated tag 触发跨平台 Release 流水线。
 
+## 2026-12-25 — 切换许可证至 MIT + NO CLAUDE License (MITNC-1.0)
+
+- 按 `the-shop/mitnc` 官方规范将 `LICENSE` 替换为 `MIT + NO CLAUDE License (MITNC-1.0)`（`SPDX-License-Identifier: LicenseRef-MITNC-1.0`，`Copyright (c) 2025-2026 Kurisu`）。
+- 同步更新 `package.json`（`"license": "SEE LICENSE IN LICENSE"`）、`src-tauri/Cargo.toml`（`license-file = "../LICENSE"`）、`src-tauri/tauri.conf.json`（`bundle.license = "LicenseRef-MITNC-1.0"`）、`README.md`、`README.zh-CN.md`、`CHANGELOG.md` `[Unreleased]` 与 `memory-bank/00-project.md`。
+
+- 许可证切换变更经前后端 lint/typecheck/clippy 验证通过后，已提交并推送至 `origin/main`。
+

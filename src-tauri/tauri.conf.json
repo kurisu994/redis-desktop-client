@@ -30,6 +30,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "license": "LicenseRef-MITNC-1.0",
     "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",

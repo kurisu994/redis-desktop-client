@@ -166,4 +166,4 @@ memory-bank/               # Project conventions and task context
 
 ## License
 
-[MIT](LICENSE)
+[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)

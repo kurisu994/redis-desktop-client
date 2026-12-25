@@ -17,12 +17,12 @@ description: 项目定位、业务背景、用户流、范围与业务级硬约�
 | 应用标识（Bundle ID）  | `com.redis-desktop-client`                        |
 | 当前版本               | **0.2.12**（发布状态以 GitHub Releases 为准）      |
 | 仓库地址               | https://github.com/kurisu994/redis-desktop-client |
-| License                | MIT                                               |
+| License                | MIT + NO CLAUDE License (MITNC-1.0)               |
 | 作者                   | lucifer994@gmail.com                              |
 
 ## 业务背景
 
-Redis 是后端服务最广泛使用的内存数据库，但官方未提供 GUI 客户端。社区主流方案（RedisInsight、RDM、AnotherRedisDesktopManager）存在**界面陈旧 / 收费 / 性能差 / 跨平台不一致**等痛点。本项目以 Tauri 2 + Next.js 16 + shadcn/ui 现代化技术栈，打造**轻量、高性能、开源**的 GUI 工具，重点解决：
+Redis 是后端服务最广泛使用的内存数据库，但官方未提供 GUI 客户端。社区主流方案（RedisInsight、RDM、AnotherRedisDesktopManager）存在**界面陈旧 / 收费 / 性能差 / 跨平台不一致**等痛点。本项目以 Tauri 2 + Next.js 16 + shadcn/ui 现代化技术栈，打造**轻量、高性能、源码可用（MITNC-1.0）**的 GUI 工具，重点解决：
 
 1. **大数据量浏览卡顿**：百万级 Key、大 String、长 Hash/List 的查看性能。
 2. **多格式值查看**：JSON / XML / Hex 等格式切换无缝。
