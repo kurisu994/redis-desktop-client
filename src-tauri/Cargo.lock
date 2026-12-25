@@ -3900,7 +3900,7 @@ dependencies = [
 
 [[package]]
 name = "redis-desktop-client"
-version = "0.2.11"
+version = "0.2.12"
 dependencies = [
  "aes-gcm",
  "base64 0.22.1",

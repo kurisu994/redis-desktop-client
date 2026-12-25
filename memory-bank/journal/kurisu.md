@@ -110,3 +110,9 @@ main 发布提交 f6919c1 的六项 CI 全成功后推送 v0.2.11 标签，Relea
 - 新增 `src-tauri/src/redis/heartbeat.rs`，为每个会话绑定受 `generation` 令牌保护的 25s 全已开 DB 心跳任务：支持断线退避自动重建、永久认证/安全错误熔断止损，以及通过 `Notify` 响应 `ping_redis` 唤醒即时探活。
 - 新增 `reconnect_redis` / `ping_redis` 命令与 `redis://connection-status` 事件；前端扩展 `reconnecting` / `lost` 状态并通过 `isSessionOpen` 在断线重连期间保留工作区与 Tab，提供断线顶部横幅、右键重连、断线项双击与 ⌘K 命令面板重连入口，并在窗口恢复可见/聚焦时自动节流探活。
 
+## 2026-12-25 — 提交心跳与重连功能并发布 v0.2.12
+
+- 功能变更已独立提交为 `72d69ee`（通过 Husky `eslint`、提交规范校验及 GPG 签名），本地前后端检查与 67 项 Rust 单元测试全部通过。
+- 同步 `package.json`、`src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.lock` 与记忆银行版本至 `0.2.12`，将 `CHANGELOG.md` 的 `[Unreleased]` 归档至 `## [0.2.12] — 2026-12-25`。
+- 准备提交 `v0.2.12` 发布 Commit，推送 `main` 并创建推送 `v0.2.12` annotated tag 触发跨平台 Release 流水线。
+
