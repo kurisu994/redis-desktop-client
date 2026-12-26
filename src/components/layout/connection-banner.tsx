@@ -8,7 +8,7 @@ import { useConnectionActions } from "@/hooks/use-connection-actions";
 
 /**
  * 顶部连接异常横幅 — 在当前活跃连接处于重连中或断线状态时展示，
- * 让用户保留现有 Tab 与工作区上下文的前提下直接一键重连或断开。
+ * 让用户保留现有工作区上下文的前提下直接一键重连或断开。
  */
 export function ConnectionBanner() {
   const { t } = useTranslation();
@@ -30,10 +30,10 @@ export function ConnectionBanner() {
   return (
     <div
       role="status"
-      className={`flex items-center justify-between gap-3 px-4 py-2 border-b text-xs shrink-0 ${
+      className={`flex items-center justify-between gap-3 px-3 py-1.5 border-b text-xs shrink-0 ${
         isReconnecting
-          ? "bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300"
-          : "bg-destructive/10 border-destructive/30 text-destructive"
+          ? "bg-amber-500/8 dark:bg-amber-500/12 border-amber-500/20 text-amber-700 dark:text-amber-300"
+          : "bg-destructive/8 dark:bg-destructive/12 border-destructive/20 text-destructive"
       }`}
     >
       <div className="flex items-center gap-2 min-w-0">
@@ -48,31 +48,31 @@ export function ConnectionBanner() {
             : t("connection.lostBanner")}
         </span>
         {!isReconnecting && errorMessage && (
-          <span className="truncate opacity-80 hidden sm:inline">
+          <span className="truncate opacity-75 hidden sm:inline">
             ({errorMessage})
           </span>
         )}
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1 shrink-0">
         {!isReconnecting && (
           <Button
             size="sm"
             variant="destructive"
-            className="h-7 px-2.5 text-xs"
+            className="h-6 px-2 text-xs rounded-[5px]"
             onClick={() => reconnect(activeConnectionId)}
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw className="w-3 h-3" />
             {t("connection.reconnect")}
           </Button>
         )}
         <Button
           size="sm"
           variant="ghost"
-          className="h-7 px-2 text-xs"
+          className="h-6 px-2 text-xs rounded-[5px]"
           onClick={() => disconnect(activeConnectionId)}
         >
-          <Unplug className="w-3.5 h-3.5" />
+          <Unplug className="w-3 h-3" />
           {t("connection.disconnect")}
         </Button>
       </div>

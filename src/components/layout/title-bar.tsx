@@ -8,14 +8,38 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Sun, Moon, Settings } from "lucide-react";
+import {
+  Activity,
+  Database,
+  Moon,
+  PanelLeft,
+  Radio,
+  Search,
+  Settings,
+  Sun,
+  Terminal,
+} from "lucide-react";
 import { LanguageSwitcher } from "./language-switcher";
-import { useAppStore } from "@/stores/app-store";
+import { useAppStore, type TabType } from "@/stores/app-store";
+import { isSessionOpen, useConnectionStore } from "@/stores/connection-store";
+import { cn } from "@/lib/utils";
 
 const GITHUB_URL = "https://github.com/kurisu994/redis-desktop-client";
 
+/** 工作区分段控制器配置 */
+const WORKSPACE_SEGMENTS: {
+  type: Exclude<TabType, "settings">;
+  titleKey: string;
+  icon: typeof Database;
+}[] = [
+  { type: "browser", titleKey: "browser.title", icon: Database },
+  { type: "cli", titleKey: "cli.title", icon: Terminal },
+  { type: "monitor", titleKey: "monitor.title", icon: Activity },
+  { type: "pubsub", titleKey: "pubsub.title", icon: Radio },
+];
+
 /** GitHub 图标（来自 Simple Icons，替代已废弃的 lucide Github） */
-function GitHubIcon({ size = 20 }: { size?: number }) {
+function GitHubIcon({ size = 15 }: { size?: number }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -39,58 +63,206 @@ async function openExternal(url: string) {
   }
 }
 
-/** 顶部标题栏组件 */
+/** 融合式顶部工具栏组件（macOS Unified Toolbar） */
 export function TitleBar() {
   const { theme, setTheme } = useTheme();
   const { t } = useTranslation();
-  const { openTab } = useAppStore();
+  const {
+    sidebarCollapsed,
+    toggleSidebar,
+    tabs,
+    activeTabId,
+    openTab,
+    activateTab,
+    setCommandPaletteOpen,
+  } = useAppStore();
+  const connections = useConnectionStore((s) => s.connections);
+  const activeConnectionId = useConnectionStore((s) => s.activeConnectionId);
+  const connectionStatus = useConnectionStore((s) => s.connectionStatus);
+
+  const isMacDesktop =
+    typeof window !== "undefined" &&
+    "__TAURI_INTERNALS__" in window &&
+    /Mac|iPod|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+
+  const activeStatus = activeConnectionId
+    ? connectionStatus[activeConnectionId]
+    : undefined;
+  const hasOpenSession =
+    activeConnectionId !== null && isSessionOpen(activeStatus);
+  const activeConnection = activeConnectionId
+    ? connections.find((c) => c.id === activeConnectionId)
+    : undefined;
+
+  const activeTab = tabs.find((tab) => tab.id === activeTabId);
+  const activeType = activeTab?.type ?? "browser";
 
   const toggleTheme = () => {
     setTheme(theme === "dark" ? "light" : "dark");
   };
 
+  const handleToggleSettings = () => {
+    if (activeType === "settings") {
+      activateTab("browser");
+    } else {
+      openTab("settings");
+    }
+  };
+
+  const connectionDotClass =
+    activeStatus === "connected"
+      ? "bg-[#34C759]"
+      : activeStatus === "reconnecting"
+        ? "bg-[#FF9500] animate-pulse"
+        : "bg-[#FF3B30]";
+
   return (
-    <header className="flex items-center justify-between h-12 px-4 border-b bg-card shrink-0">
-      {/* 左侧 Logo */}
-      <div className="flex items-center gap-2">
-        {/* eslint-disable-next-line @next/next/no-img-element -- Tauri 静态导出不支持 next/image */}
-        <img src="/logo.png" alt="R" className="w-6 h-6 object-contain" />
-        <span className="text-sm font-semibold">{t("app.title")}</span>
+    <header
+      data-tauri-drag-region
+      className={cn(
+        "h-10 bg-background/80 backdrop-blur-xl border-b border-border/70 px-3 flex items-center justify-between gap-2 shrink-0 select-none",
+        sidebarCollapsed && isMacDesktop && "pl-[72px]",
+      )}
+    >
+      {/* 左侧区域：折叠时的展开侧边栏按钮与紧凑的当前连接提示 */}
+      <div
+        data-tauri-drag-region
+        className="flex-1 min-w-0 flex items-center gap-2"
+      >
+        {sidebarCollapsed && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
+                onClick={toggleSidebar}
+                aria-label={t("sidebar.expand")}
+              >
+                <PanelLeft size={15} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t("sidebar.expand")}</TooltipContent>
+          </Tooltip>
+        )}
+        {hasOpenSession && activeConnection && (
+          <div
+            data-tauri-drag-region
+            className="inline-flex items-center gap-1.5 min-w-0 max-w-[200px] px-2 py-0.5 rounded-full bg-muted/60 text-xs text-muted-foreground"
+          >
+            <span
+              className={cn(
+                "w-1.5 h-1.5 rounded-full shrink-0 pointer-events-none",
+                connectionDotClass,
+              )}
+            />
+            <span className="truncate pointer-events-none">
+              {activeConnection.name ||
+                `${activeConnection.host}:${activeConnection.port}`}
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* 右侧操作按钮 */}
-      <div className="flex items-center gap-1">
-        <LanguageSwitcher />
+      {/* 中央区域：macOS 分段控制器切换工作区 */}
+      <nav
+        aria-label={t("browser.title")}
+        className="inline-flex items-center rounded-[7px] bg-black/[0.05] dark:bg-white/[0.08] p-[2px] shrink-0"
+      >
+        {WORKSPACE_SEGMENTS.map(({ type, titleKey, icon: Icon }) => {
+          const isDisabled = type !== "browser" && !hasOpenSession;
+          const isActive = activeType === type;
+          return (
+            <button
+              key={type}
+              type="button"
+              disabled={isDisabled}
+              onClick={() => {
+                if (!isDisabled) openTab(type);
+              }}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-[5px] px-2.5 py-1 text-xs transition-all whitespace-nowrap",
+                isDisabled
+                  ? "text-muted-foreground opacity-40 cursor-not-allowed"
+                  : isActive
+                    ? "bg-background dark:bg-white/[0.16] text-foreground shadow-xs font-medium"
+                    : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Icon size={13} className="shrink-0" />
+              <span>{t(titleKey)}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* 右侧工具组 */}
+      <div
+        data-tauri-drag-region
+        className="flex-1 min-w-0 flex items-center justify-end gap-0.5"
+      >
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" onClick={toggleTheme}>
-              {theme === "dark" ? <Sun size={20} /> : <Moon size={20} />}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              onClick={() => setCommandPaletteOpen(true)}
+              aria-label={t("commandPalette.title")}
+            >
+              <Search size={15} />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t("commandPalette.title")}</TooltipContent>
+        </Tooltip>
+
+        <LanguageSwitcher />
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? t("theme.light") : t("theme.dark")}
+            >
+              {theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
             </Button>
           </TooltipTrigger>
           <TooltipContent>
             {theme === "dark" ? t("theme.light") : t("theme.dark")}
           </TooltipContent>
         </Tooltip>
+
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => openTab("settings")}
+              className={cn(
+                "h-7 w-7",
+                activeType === "settings" && "bg-accent text-foreground",
+              )}
+              onClick={handleToggleSettings}
+              aria-label={t("actions.settings")}
             >
-              <Settings size={20} />
+              <Settings size={15} />
             </Button>
           </TooltipTrigger>
           <TooltipContent>{t("actions.settings")}</TooltipContent>
         </Tooltip>
+
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
+              className="h-7 w-7"
               onClick={() => openExternal(GITHUB_URL)}
+              aria-label="GitHub"
             >
-              <GitHubIcon size={20} />
+              <GitHubIcon size={15} />
             </Button>
           </TooltipTrigger>
           <TooltipContent>GitHub</TooltipContent>

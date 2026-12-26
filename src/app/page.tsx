@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 
 import { TitleBar } from "@/components/layout/title-bar";
 import { Sidebar } from "@/components/layout/sidebar";
-import { TabBar } from "@/components/layout/tab-bar";
 import { ConnectionBanner } from "@/components/layout/connection-banner";
 import { WelcomePage } from "@/components/layout/welcome-page";
 import { ConnectionDialog } from "@/components/connection/connection-dialog";
@@ -26,7 +25,7 @@ import { useUpdateChecker } from "@/hooks/use-update-checker";
 import { useSshTofuListener } from "@/hooks/use-ssh-tofu-listener";
 import { useConnectionHeartbeat } from "@/hooks/use-connection-heartbeat";
 
-/** 应用主页 — 三栏布局 */
+/** 应用主页 — macOS 全高侧边栏与融合式工具栏布局 */
 export default function Home() {
   const activeConnectionId = useConnectionStore((s) => s.activeConnectionId);
   const connectionStatus = useConnectionStore((s) => s.connectionStatus);
@@ -101,17 +100,14 @@ export default function Home() {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-background text-foreground">
-      <TitleBar />
-      <div className="flex flex-1 overflow-hidden">
-        <Sidebar />
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <TabBar />
-          {activeType !== "settings" && hasOpenSession && <ConnectionBanner />}
-          <main className="flex-1 flex overflow-hidden">
-            <ErrorBoundary>{renderMainContent()}</ErrorBoundary>
-          </main>
-        </div>
+    <div className="flex h-screen overflow-hidden bg-background text-foreground">
+      <Sidebar />
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <TitleBar />
+        {activeType !== "settings" && hasOpenSession && <ConnectionBanner />}
+        <main className="flex-1 flex min-h-0 overflow-hidden">
+          <ErrorBoundary>{renderMainContent()}</ErrorBoundary>
+        </main>
       </div>
       <ConnectionDialog />
       <CommandPalette />

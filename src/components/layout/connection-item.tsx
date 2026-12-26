@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslation } from "react-i18next";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Copy, Pencil, Plug, RefreshCw, Trash2, Unplug } from "lucide-react";
 import { useAppStore } from "@/stores/app-store";
 import {
   isSessionOpen,
@@ -10,6 +11,14 @@ import {
 } from "@/stores/connection-store";
 import { useBrowserStore, type DbSize } from "@/stores/browser-store";
 import { useConnectionActions } from "@/hooks/use-connection-actions";
+import { ConfirmDangerDialog } from "@/components/confirm-danger-dialog";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import {
   deleteConnection as deleteConnectionApi,
   duplicateConnection,
@@ -18,38 +27,7 @@ import {
 } from "@/lib/tauri-api";
 import type { DragProps } from "@/hooks/use-connection-drag";
 
-/** 右键菜单项 */
-function ContextMenuItem({
-  children,
-  onClick,
-  danger,
-  disabled,
-}: {
-  children: React.ReactNode;
-  onClick: () => void;
-  danger?: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <button
-      disabled={disabled}
-      className={`w-full text-left px-3 py-1.5 text-sm transition-colors ${
-        disabled
-          ? "opacity-50 cursor-not-allowed text-muted-foreground"
-          : danger
-            ? "text-destructive hover:bg-destructive/10"
-            : "text-foreground hover:bg-accent"
-      }`}
-      onClick={() => {
-        if (!disabled) onClick();
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
-/** 连接列表项组件 */
+/** Source List 连接列表项组件 */
 export function ConnectionItem({
   connection,
   dragProps,
@@ -73,14 +51,9 @@ export function ConnectionItem({
     resetBrowser,
     setDbList,
   } = useBrowserStore();
-  const [contextMenu, setContextMenu] = useState<{
-    visible: boolean;
-    x: number;
-    y: number;
-  }>({ visible: false, x: 0, y: 0 });
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [dbSizes, setDbSizes] = useState<DbSize[]>([]);
   const [dbCount, setDbCount] = useState(16);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   const status = connectionStatus[connection.id] || "disconnected";
   const isActive = activeConnectionId === connection.id;
@@ -108,88 +81,124 @@ export function ConnectionItem({
     }
   }, [status, connect, reconnect, connection.id]);
 
-  /** 关闭右键菜单 */
-  useEffect(() => {
-    if (!contextMenu.visible) return;
-    const close = () => setContextMenu((prev) => ({ ...prev, visible: false }));
-    document.addEventListener("click", close);
-    return () => document.removeEventListener("click", close);
-  }, [contextMenu.visible]);
+  /** 复制连接（由后端复制机密，不回传脱敏配置） */
+  const handleDuplicate = useCallback(async () => {
+    await duplicateConnection(
+      connection.id,
+      `${connection.name} (${t("actions.copy")})`,
+    );
+    setConnections(await listConnections());
+  }, [connection.id, connection.name, setConnections, t]);
 
-  /** 菜单操作 */
-  const menuActions = {
-    connect: () => connect(connection.id),
-    reconnect: () => reconnect(connection.id),
-    disconnect: () => disconnect(connection.id),
-    edit: () => openDialog(connection),
-    duplicate: async () => {
-      // 机密只在后端复制。列表里的配置已经脱敏，不能再整份 save。
-      await duplicateConnection(
-        connection.id,
-        `${connection.name} (${t("actions.copy")})`,
-      );
-      setConnections(await listConnections());
-    },
-    delete: async () => {
-      if (confirm(t("connection.deleteConfirm", { name: connection.name }))) {
-        await deleteConnectionApi(connection.id);
-        setConnections(await listConnections());
-      }
-    },
-  };
+  /** 确认删除连接 */
+  const handleDeleteConfirm = useCallback(async () => {
+    await deleteConnectionApi(connection.id);
+    setConnections(await listConnections());
+  }, [connection.id, setConnections]);
 
-  /** 连接状态圆点样式 */
+  /** 连接状态圆点（Apple 语义色） */
   const statusDotClass =
     status === "connected"
-      ? "bg-green-500"
+      ? "bg-[#34C759]"
       : status === "connecting" || status === "reconnecting"
-        ? "bg-yellow-500 animate-pulse"
+        ? "bg-[#FF9500] animate-pulse"
         : status === "lost"
-          ? "bg-red-500"
+          ? "bg-[#FF3B30]"
           : "bg-muted-foreground/30";
 
   return (
     <>
-      {/* 可拖拽的连接按钮 */}
-      <div
-        className={`relative ${dragProps.isDragOver && dragProps.dragOverPosition === "above" ? "before:absolute before:top-0 before:left-0 before:right-0 before:h-0.5 before:bg-primary before:rounded-full" : ""} ${dragProps.isDragOver && dragProps.dragOverPosition === "below" ? "after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-primary after:rounded-full" : ""}`}
-        draggable
-        onDragStart={(e) => dragProps.onDragStart(e, connection.id)}
-        onDragOver={(e) => dragProps.onDragOver(e, connection.id)}
-        onDragEnd={dragProps.onDragEnd}
-        onDrop={(e) => dragProps.onDrop(e, connection.id)}
-      >
-        <button
-          className={`flex items-center gap-2 w-full px-2 py-1.5 rounded-md text-sm transition-colors ${isActive ? "bg-primary/10 text-primary" : "hover:bg-accent"}`}
-          onClick={() => setActiveConnection(connection.id)}
-          onDoubleClick={handleDoubleClick}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            setContextMenu({ visible: true, x: e.clientX, y: e.clientY });
-          }}
-        >
-          <span className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`} />
-          <span className="truncate flex-1 text-left">
-            {connection.name || `${connection.host}:${connection.port}`}
-          </span>
-          {connection.name && (
-            <span className="text-muted-foreground text-xs shrink-0">
-              {connection.host}:{connection.port}
-            </span>
+      <ContextMenu>
+        <ContextMenuTrigger asChild>
+          {/* 可拖拽的连接按钮 */}
+          <div
+            className={`relative ${dragProps.isDragOver && dragProps.dragOverPosition === "above" ? "before:absolute before:top-0 before:left-0 before:right-0 before:h-0.5 before:bg-primary before:rounded-full" : ""} ${dragProps.isDragOver && dragProps.dragOverPosition === "below" ? "after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-primary after:rounded-full" : ""}`}
+            draggable
+            onDragStart={(e) => dragProps.onDragStart(e, connection.id)}
+            onDragOver={(e) => dragProps.onDragOver(e, connection.id)}
+            onDragEnd={dragProps.onDragEnd}
+            onDrop={(e) => dragProps.onDrop(e, connection.id)}
+          >
+            <button
+              type="button"
+              className={`flex items-center gap-2 w-full rounded-[6px] px-2 py-1 text-[13px] transition-colors ${isActive ? "bg-primary/14 text-primary font-medium" : "text-foreground/90 hover:bg-accent/80"}`}
+              onClick={() => setActiveConnection(connection.id)}
+              onDoubleClick={handleDoubleClick}
+            >
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`}
+              />
+              <span
+                className={`truncate flex-1 text-left ${!connection.name ? "tabular-nums" : ""}`}
+              >
+                {connection.name || `${connection.host}:${connection.port}`}
+              </span>
+              {connection.name && (
+                <span className="text-[11px] opacity-65 tabular-nums shrink-0">
+                  {connection.host}:{connection.port}
+                </span>
+              )}
+            </button>
+          </div>
+        </ContextMenuTrigger>
+
+        <ContextMenuContent>
+          {!sessionOpen ? (
+            <ContextMenuItem
+              onSelect={() => connect(connection.id)}
+              disabled={status === "connecting"}
+            >
+              <Plug />
+              {t("connection.connect")}
+            </ContextMenuItem>
+          ) : (
+            <>
+              <ContextMenuItem
+                onSelect={() => reconnect(connection.id)}
+                disabled={status === "reconnecting"}
+              >
+                <RefreshCw />
+                {status === "reconnecting"
+                  ? t("connection.reconnecting")
+                  : t("connection.reconnect")}
+              </ContextMenuItem>
+              <ContextMenuItem onSelect={() => disconnect(connection.id)}>
+                <Unplug />
+                {t("connection.disconnect")}
+              </ContextMenuItem>
+            </>
           )}
-        </button>
-      </div>
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => openDialog(connection)}>
+            <Pencil />
+            {t("actions.edit")}
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={handleDuplicate}>
+            <Copy />
+            {t("connection.duplicate")}
+          </ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem
+            variant="destructive"
+            onSelect={() => setShowDeleteConfirm(true)}
+          >
+            <Trash2 />
+            {t("actions.delete")}
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
 
       {/* 已打开会话时保持显示 db 子列表（含重连中与断线态，避免列表闪烁） */}
       {sessionOpen && (
-        <div className="ml-5 mt-0.5 space-y-0.5">
+        <div className="ml-4 mt-0.5 space-y-0.5">
           {Array.from({ length: Math.min(dbCount, 16) }, (_, i) => {
             const size = dbSizes.find((d) => d.db === i)?.size ?? 0;
             const isSelectedDb = isActive && selectedDb === i;
             return (
               <button
                 key={i}
-                className={`px-2 py-1 rounded-md text-xs cursor-pointer flex justify-between items-center w-full transition-colors ${isSelectedDb ? "bg-primary/10 text-primary" : "hover:bg-accent text-muted-foreground"}`}
+                type="button"
+                className={`px-2 py-0.5 rounded-[5px] text-xs cursor-pointer flex justify-between items-center w-full transition-colors ${isSelectedDb ? "bg-primary/14 text-primary font-medium" : "hover:bg-accent/80 text-muted-foreground hover:text-foreground"}`}
                 onClick={() => {
                   // 如果点击的是当前已选中的同一个 db，不做任何操作
                   if (isActive && selectedDb === i) return;
@@ -201,55 +210,25 @@ export function ConnectionItem({
                 }}
               >
                 <span>db{i}</span>
-                <span className="opacity-60">{size}</span>
+                <span className="text-[11px] tabular-nums opacity-65">
+                  {size}
+                </span>
               </button>
             );
           })}
         </div>
       )}
 
-      {/* 右键菜单 */}
-      {contextMenu.visible && (
-        <div
-          ref={menuRef}
-          className="fixed z-50 min-w-[160px] bg-popover border rounded-lg shadow-lg py-1"
-          style={{ left: contextMenu.x, top: contextMenu.y }}
-        >
-          {!sessionOpen ? (
-            <ContextMenuItem
-              onClick={menuActions.connect}
-              disabled={status === "connecting"}
-            >
-              {t("connection.connect")}
-            </ContextMenuItem>
-          ) : (
-            <>
-              <ContextMenuItem
-                onClick={menuActions.reconnect}
-                disabled={status === "reconnecting"}
-              >
-                {status === "reconnecting"
-                  ? t("connection.reconnecting")
-                  : t("connection.reconnect")}
-              </ContextMenuItem>
-              <ContextMenuItem onClick={menuActions.disconnect}>
-                {t("connection.disconnect")}
-              </ContextMenuItem>
-            </>
-          )}
-          <div className="h-px bg-border my-1" />
-          <ContextMenuItem onClick={menuActions.edit}>
-            {t("actions.edit")}
-          </ContextMenuItem>
-          <ContextMenuItem onClick={menuActions.duplicate}>
-            {t("connection.duplicate")}
-          </ContextMenuItem>
-          <div className="h-px bg-border my-1" />
-          <ContextMenuItem onClick={menuActions.delete} danger>
-            {t("actions.delete")}
-          </ContextMenuItem>
-        </div>
-      )}
+      {/* 删除连接危险操作确认弹窗 */}
+      <ConfirmDangerDialog
+        isOpen={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDeleteConfirm}
+        title={t("connection.deleteConfirmTitle")}
+        message={t("connection.deleteConfirm", {
+          name: connection.name || `${connection.host}:${connection.port}`,
+        })}
+      />
     </>
   );
 }

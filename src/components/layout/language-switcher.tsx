@@ -25,8 +25,13 @@ export function LanguageSwitcher() {
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon">
-              <Globe size={20} />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              aria-label={t("language.label")}
+            >
+              <Globe size={15} />
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
