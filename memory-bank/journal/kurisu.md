@@ -131,3 +131,9 @@ main 发布提交 f6919c1 的六项 CI 全成功后推送 v0.2.11 标签，Relea
 - 修改 `.github/workflows/ci.yml` 与 `.github/workflows/release.yml`（提交 `4cdf6d0`）：将 `aarch64-apple-darwin` 固定为 `macos-15`、`x86_64-apple-darwin` 改用独立 Intel 池 `macos-15-intel`，并在 Job 名称附带 `${{ matrix.target }}`，同步更新 `memory-bank/32-ci-release.md`。
 - 同步版本号至 `0.2.13`（`package.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`、`src-tauri/tauri.conf.json`、`CHANGELOG.md` 与记忆银行），准备提交并推送 `main` 与 `v0.2.13` annotated tag 触发完整三端发布。
 
+## 2026-12-26 — v0.2.13 发布验收完成
+
+- `main` CI `#51883721977`（6 项）与 Release `#51883890204`（`macos-15`、`macos-15-intel`、`ubuntu-22.04`、`windows-latest` 4 项）全部成功；`v0.2.12` 第 3 次重跑 `#51757335779` 的旧 `macos-latest` 仍排队超时失败，验证机池拆分生效。
+- 自动化复核 `v0.2.13` Release：17 个附件均完整上传且含 SHA256 digest，7 份 `.sig` 签名与 `latest.json` 及 `tauri.conf.json` 公钥 ID（`7C7198452C899DB6`）完全一致，`latest.json` 含完整 11 个平台条目，`/releases/latest/download/latest.json` 端点字节一致（SHA256 `101cea2b6fc7745b8d6ab828a6f4f08e7b53162c31779d15b3ce1504be80d78a`）。
+- 发布验收已归档至 `memory-bank/archive/2026-12/v0.2.13-release.md` 并更新 `memory-bank/active/main.md`。
+

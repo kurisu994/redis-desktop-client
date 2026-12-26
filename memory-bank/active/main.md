@@ -2,9 +2,8 @@
 
 ## 当前状态
 
-- 已对 `v0.2.12` Release 流水线（Run `#51757335779`）失败的两个 macOS 任务发起重跑；定位根因为 GitHub Actions `macos-latest`（macOS 26 Arm64）托管池容量不足导致排队 15 分钟未分配到 Runner。
-- 已优化 `.github/workflows/ci.yml` 与 `.github/workflows/release.yml`（`4cdf6d0`）：将 Apple Silicon 与 Intel 拆分至 `macos-15` 与 `macos-15-intel` 独立托管池，并在 Job 名称中附带 `${{ matrix.target }}` 区分双架构。
-- 正在发布 **`v0.2.13`**（包含 MITNC-1.0 许可证切换与 macOS 构建机池拆分修复），推送 `main` 并创建 `v0.2.13` annotated tag 触发跨平台 Release 流水线补齐三端产物。
+- **`v0.2.13` 已完成三端四架构发布验收**：`main` CI（`#51883721977`，6/6）与 Release（`#51883890204`，4/4）全部成功，17 个公开附件、7 份 minisign 签名（公钥 ID `7C7198452C899DB6`）、`latest.json` 的 11 个平台条目及 `releases/latest/download/latest.json` 端点均核验通过（完整记录见 [v0.2.13 发布档案](../archive/2026-12/v0.2.13-release.md)）。
+- CI 与 Release 的 macOS 构建矩阵已拆分为 `macos-15`（`aarch64-apple-darwin`）+ `macos-15-intel`（`x86_64-apple-darwin`）（提交 `4cdf6d0`），成功避开 `macos-latest` Arm64 机池容量超时问题（`v0.2.12` 重跑 `#51757335779` 仍超时失败，由 `v0.2.13` 完整替代）。
 
 ## 历史状态
 
