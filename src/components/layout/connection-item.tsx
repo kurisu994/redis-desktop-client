@@ -69,7 +69,9 @@ export function ConnectionItem({
         setDbCount(info.db_count);
         if (isActive) setDbList(info.db_sizes, info.db_count);
       })
-      .catch(console.error);
+      .catch((err) => {
+        console.warn("[连接] 获取数据库信息失败:", err);
+      });
   }, [isConnected, connection.id, isActive, setDbList]);
 
   /** 双击连接：未连接时发起连接，意外断线时原地重连 */

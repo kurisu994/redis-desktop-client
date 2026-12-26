@@ -2,6 +2,7 @@
 
 ## 当前状态
 
+- **已修复禁用 `CONFIG` 命令的 Redis 实例在获取数据库信息时报错问题**：`src-tauri/src/commands/keys.rs` 的 `get_db_info` 改为对 `CONFIG GET databases` / `INFO keyspace` 的命令禁用或 ACL `NOPERM` 错误优雅降级（默认 16 库并与 `INFO keyspace` 最大 `db + 1` 取较大值，IO/认证错误继续透传），新增 3 项本地假 Redis 回归单测；`src/components/layout/connection-item.tsx` 将后台 `getDbInfo` 失败日志降为 `console.warn` 避免 Next.js dev Redbox 干扰。本地 `just fmt`、`just test-rust`（70 passed / 0 failed）、`just lint` 全绿。
 - **Apple HIG 界面与窗口交互升级已完成并推送至 `origin/main`**（4 个独立原子提交）：
   - `76396bb`：建立 Apple HIG 设计令牌（SF Pro / PingFang SC / SF Mono 系统字体栈、Apple System Blue、三级语义表面色），收敛 14 个基础 UI 原子，升级 `ConfirmDangerDialog`（macOS Alert）、`CommandPalette`（Spotlight）、`SshTofuDialog` 与 `UpdateDialog`。
   - `36882e2`：配置 Tauri `titleBarStyle: "Overlay"`、`hiddenTitle: true` 与窗口拖拽/最大化最小权限；新建毛玻璃 `ContextMenu`；重构主页为全高 Source List 侧边栏 + 融合式 Unified Toolbar（含 macOS 红绿灯避让与中央 Segmented Control 工作区切换）；`ConnectionItem` 移除原生 `confirm()` 与手写右键菜单。

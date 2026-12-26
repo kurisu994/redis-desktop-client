@@ -146,3 +146,11 @@ main 发布提交 f6919c1 的六项 CI 全成功后推送 v0.2.11 标签，Relea
   - `01b8319`：升级设置页（Inset Grouped）、监控页（Activity Monitor 仪表卡与柔和图表）、CLI 终端（紧凑子标签条与毛玻璃补全浮层）、Pub/Sub（分组工具条与零模糊虚拟消息行）以及连接/导入导出 Sheet 弹窗。
 - 全量验证通过：`just fmt`、`just lint`（ESLint + `tsc --noEmit` + `cargo clippy -D warnings`）、`just i18n-check`、`just test-rust`（67/67）与 `just build-web`。
 
+
+## 2026-12-26 — 兼容禁用 CONFIG 命令的 Redis 实例获取数据库信息
+
+- 修复连接禁用 `CONFIG` 命令的云托管/受限 Redis 实例时，`get_db_info` 因 `CONFIG GET databases` 返回 `ResponseError: unknown command 'CONFIG'` 硬失败并中断 `INFO keyspace` 解析，且在 Next.js 16 Turbopack 开发模式下经 `ConnectionItem` 的 `.catch(console.error)` 弹出 Console Error 的问题。
+- 后端 `src-tauri/src/commands/keys.rs` 抽取 `is_command_restricted_error`、`parse_keyspace_db_sizes` 与 `query_db_info`：命令受限/无权限时优雅降级（默认 16 库且覆盖 `INFO keyspace` 观察到的高位库），IO 与认证类错误保持透传；补充 3 项本地 TCP 假 Redis 回归单测。
+- 前端 `src/components/layout/connection-item.tsx` 将被动 `getDbInfo` 失败日志降为 `console.warn`。
+- 验证通过：`just fmt`、`just test-rust`（70/70）与 `just lint` 全绿。
+
