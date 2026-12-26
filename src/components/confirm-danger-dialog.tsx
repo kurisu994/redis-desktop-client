@@ -63,39 +63,46 @@ export function ConfirmDangerDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle size={18} className="text-destructive" />
-            <span>{title}</span>
+      <DialogContent className="sm:max-w-[360px] p-5" showCloseButton={false}>
+        <DialogHeader className="items-center gap-2.5 text-center sm:text-center">
+          <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-destructive/12 text-destructive ring-1 ring-destructive/20">
+            <AlertTriangle className="size-5" />
+          </div>
+          <DialogTitle className="text-center text-[15px] font-semibold">
+            {title}
           </DialogTitle>
+          <div className="text-center text-[13px] leading-relaxed text-muted-foreground">
+            {message}
+          </div>
         </DialogHeader>
-        <div className="space-y-3">
-          <div className="text-sm text-muted-foreground">{message}</div>
-          {confirmText && (
-            <>
-              <p className="text-sm text-muted-foreground">
-                {t("confirm.typeToConfirm", { text: confirmText })}
-              </p>
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={confirmText}
-                className={input && !isMatch ? "border-destructive" : ""}
-              />
-            </>
-          )}
-        </div>
-        <DialogFooter>
-          <Button variant="secondary" onClick={handleClose}>
+        {confirmText && (
+          <div className="space-y-2 text-center">
+            <p className="text-xs text-muted-foreground">
+              {t("confirm.typeToConfirm", { text: confirmText })}
+            </p>
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={confirmText}
+              className={
+                input && !isMatch
+                  ? "border-destructive text-center"
+                  : "text-center"
+              }
+            />
+          </div>
+        )}
+        <DialogFooter className="grid grid-cols-2 gap-2 pt-1 sm:justify-stretch">
+          <Button variant="outline" onClick={handleClose} className="w-full">
             {t("actions.cancel")}
           </Button>
           <Button
             variant="destructive"
             onClick={handleConfirm}
             disabled={loading || !isMatch}
+            className="w-full"
           >
-            {loading && <Loader2 className="animate-spin" size={14} />}
+            {loading && <Loader2 className="size-3.5 animate-spin" />}
             {t("actions.confirm")}
           </Button>
         </DialogFooter>

@@ -136,21 +136,25 @@ function UpdateDialogInner({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onDismiss()}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Sparkles size={18} className="text-primary" />
-            {t("update.newVersion")}
-          </DialogTitle>
-          <DialogDescription>
-            {t("settings.updateAvailable", { version: updateInfo.version })}
-          </DialogDescription>
+      <DialogContent className="sm:max-w-[540px] gap-4 p-5">
+        <DialogHeader className="flex-row items-start gap-3 text-left sm:text-left">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary/12 text-primary ring-1 ring-primary/20">
+            <Sparkles className="size-[18px]" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <DialogTitle className="text-[15px] font-semibold">
+              {t("update.newVersion")}
+            </DialogTitle>
+            <DialogDescription className="text-[13px] leading-relaxed">
+              {t("settings.updateAvailable", { version: updateInfo.version })}
+            </DialogDescription>
+          </div>
         </DialogHeader>
 
         {/* 更新说明 */}
         {updateInfo.body && (
-          <div className="max-h-72 overflow-y-auto rounded-md border bg-muted/50 p-3">
-            <p className="text-xs font-medium text-muted-foreground mb-2">
+          <div className="max-h-72 overflow-y-auto rounded-[10px] border border-border/70 bg-muted/50 p-3.5 dark:bg-white/[0.04]">
+            <p className="mb-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
               {t("update.releaseNotes")}
             </p>
             <MarkdownErrorBoundary fallback={updateInfo.body}>
@@ -161,9 +165,9 @@ function UpdateDialogInner({
 
         {/* 下载进度条 */}
         {state === "downloading" && (
-          <div className="space-y-2">
-            <Progress value={progress} className="h-2" />
-            <div className="flex justify-between text-xs text-muted-foreground">
+          <div className="space-y-2 rounded-[10px] border border-border/70 bg-muted/45 p-3 dark:bg-white/[0.04]">
+            <Progress value={progress} className="h-1.5" />
+            <div className="flex justify-between text-xs tabular-nums text-muted-foreground">
               <span>
                 {t("settings.downloading")} {progress}%
               </span>
@@ -178,19 +182,19 @@ function UpdateDialogInner({
 
         {/* 错误提示 */}
         {error && (
-          <div className="rounded-md bg-destructive/10 border border-destructive/20 p-3 text-sm text-destructive">
+          <div className="rounded-[8px] border border-destructive/25 bg-destructive/10 px-3 py-2 text-[13px] text-destructive">
             {error}
           </div>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="pt-1">
           {state === "idle" && (
             <>
               <Button variant="outline" onClick={onDismiss}>
                 {t("update.later")}
               </Button>
               <Button onClick={handleDownload}>
-                <ArrowDownToLine size={16} className="mr-1" />
+                <ArrowDownToLine className="size-3.5" />
                 {t("update.downloadInstall")}
               </Button>
             </>
@@ -198,14 +202,14 @@ function UpdateDialogInner({
 
           {state === "downloading" && (
             <Button variant="outline" disabled>
-              <RefreshCw size={16} className="mr-1 animate-spin" />
+              <RefreshCw className="size-3.5 animate-spin" />
               {t("settings.downloading")}
             </Button>
           )}
 
           {state === "downloaded" && (
             <Button onClick={handleRelaunch}>
-              <RefreshCw size={16} className="mr-1" />
+              <RefreshCw className="size-3.5" />
               {t("update.restartNow")}
             </Button>
           )}
@@ -263,7 +267,7 @@ function ReleaseNotesMarkdownInner({ content }: { content: string }) {
       nodes.push(
         <pre
           key={`code-${index}`}
-          className="overflow-x-auto rounded-md bg-background p-2 font-mono text-xs leading-5 text-foreground"
+          className="overflow-x-auto rounded-[6px] border border-border/60 bg-background/80 p-2.5 font-mono text-xs leading-5 text-foreground"
         >
           <code>{codeLines.join("\n")}</code>
         </pre>,
@@ -298,7 +302,7 @@ function ReleaseNotesMarkdownInner({ content }: { content: string }) {
       nodes.push(
         <ul
           key={`ul-${index}`}
-          className="ml-4 list-disc space-y-1 text-sm leading-relaxed text-foreground"
+          className="ml-4 list-disc space-y-1 text-[13px] leading-relaxed text-foreground"
         >
           {items.map((item, itemIndex) => (
             <li key={`${item}-${itemIndex}`}>{renderInlineMarkdown(item)}</li>
@@ -322,7 +326,7 @@ function ReleaseNotesMarkdownInner({ content }: { content: string }) {
       nodes.push(
         <ol
           key={`ol-${index}`}
-          className="ml-4 list-decimal space-y-1 text-sm leading-relaxed text-foreground"
+          className="ml-4 list-decimal space-y-1 text-[13px] leading-relaxed text-foreground"
         >
           {items.map((item, itemIndex) => (
             <li key={`${item}-${itemIndex}`}>{renderInlineMarkdown(item)}</li>
@@ -345,7 +349,7 @@ function ReleaseNotesMarkdownInner({ content }: { content: string }) {
       nodes.push(
         <blockquote
           key={`quote-${index}`}
-          className="border-l-2 border-primary/40 pl-3 text-sm leading-relaxed text-muted-foreground"
+          className="border-l-2 border-primary/40 pl-3 text-[13px] leading-relaxed text-muted-foreground"
         >
           {renderInlineMarkdown(quoteLines.join(" "))}
         </blockquote>,
@@ -362,7 +366,10 @@ function ReleaseNotesMarkdownInner({ content }: { content: string }) {
     }
 
     nodes.push(
-      <p key={`p-${index}`} className="text-sm leading-relaxed text-foreground">
+      <p
+        key={`p-${index}`}
+        className="text-[13px] leading-relaxed text-foreground"
+      >
         {renderInlineMarkdown(paragraphLines.join(" "))}
       </p>,
     );
@@ -390,7 +397,7 @@ function renderMarkdownHeading(
 ): ReactNode {
   if (level <= 2) {
     return (
-      <h3 key={key} className="text-base font-semibold leading-snug">
+      <h3 key={key} className="text-[14px] leading-snug font-semibold">
         {renderInlineMarkdown(text)}
       </h3>
     );
@@ -398,14 +405,14 @@ function renderMarkdownHeading(
 
   if (level === 3) {
     return (
-      <h4 key={key} className="text-sm font-semibold leading-snug">
+      <h4 key={key} className="text-[13px] leading-snug font-semibold">
         {renderInlineMarkdown(text)}
       </h4>
     );
   }
 
   return (
-    <h5 key={key} className="text-sm font-medium leading-snug">
+    <h5 key={key} className="text-[13px] leading-snug font-medium">
       {renderInlineMarkdown(text)}
     </h5>
   );
@@ -441,7 +448,7 @@ function renderInlineToken(token: string, key: string): ReactNode {
     return (
       <code
         key={key}
-        className="rounded bg-background px-1 py-0.5 font-mono text-xs"
+        className="rounded-[4px] border border-border/50 bg-background/80 px-1 py-0.5 font-mono text-[11px]"
       >
         {token.slice(1, -1)}
       </code>
@@ -510,7 +517,7 @@ class MarkdownErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <pre className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+        <pre className="whitespace-pre-wrap text-[13px] leading-relaxed text-foreground">
           {this.props.fallback}
         </pre>
       );

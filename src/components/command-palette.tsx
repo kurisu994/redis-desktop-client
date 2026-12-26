@@ -89,7 +89,7 @@ export function CommandPalette() {
       {
         id: "new-connection",
         label: t("commandPalette.newConnection"),
-        icon: <Plus className="w-4 h-4" />,
+        icon: <Plus className="size-4" />,
         shortcut: "⌘N",
         action: () => run(() => openDialog()),
       },
@@ -98,7 +98,7 @@ export function CommandPalette() {
       items.push({
         id: "reconnect-connection",
         label: t("commandPalette.reconnect"),
-        icon: <RefreshCw className="w-4 h-4" />,
+        icon: <RefreshCw className="size-4" />,
         requiresConnection: true,
         action: () => run(() => reconnect(activeConnectionId)),
       });
@@ -112,7 +112,7 @@ export function CommandPalette() {
       {
         id: "search-keys",
         label: t("commandPalette.searchKeys"),
-        icon: <Search className="w-4 h-4" />,
+        icon: <Search className="size-4" />,
         shortcut: "⌘F",
         requiresConnection: true,
         action: () =>
@@ -129,7 +129,7 @@ export function CommandPalette() {
       {
         id: "refresh-keys",
         label: t("commandPalette.refreshKeys"),
-        icon: <RefreshCw className="w-4 h-4" />,
+        icon: <RefreshCw className="size-4" />,
         shortcut: "F5",
         requiresConnection: true,
         action: () => run(() => refreshKeys()),
@@ -137,7 +137,7 @@ export function CommandPalette() {
       {
         id: "delete-key",
         label: t("commandPalette.deleteKey"),
-        icon: <Trash2 className="w-4 h-4" />,
+        icon: <Trash2 className="size-4" />,
         shortcut: "⌘D",
         requiresConnection: true,
         action: () =>
@@ -150,7 +150,7 @@ export function CommandPalette() {
       {
         id: "save-edit",
         label: t("commandPalette.saveEdit"),
-        icon: <Save className="w-4 h-4" />,
+        icon: <Save className="size-4" />,
         shortcut: "⌘S",
         requiresConnection: true,
         action: () =>
@@ -166,7 +166,7 @@ export function CommandPalette() {
       {
         id: "open-cli",
         label: t("commandPalette.openCli"),
-        icon: <Terminal className="w-4 h-4" />,
+        icon: <Terminal className="size-4" />,
         shortcut: "⌘T",
         requiresConnection: true,
         action: () => run(() => openTab("cli")),
@@ -174,21 +174,21 @@ export function CommandPalette() {
       {
         id: "open-monitor",
         label: t("commandPalette.openMonitor"),
-        icon: <Activity className="w-4 h-4" />,
+        icon: <Activity className="size-4" />,
         requiresConnection: true,
         action: () => run(() => openTab("monitor")),
       },
       {
         id: "open-pubsub",
         label: t("commandPalette.openPubsub"),
-        icon: <Radio className="w-4 h-4" />,
+        icon: <Radio className="size-4" />,
         requiresConnection: true,
         action: () => run(() => openTab("pubsub")),
       },
       {
         id: "open-settings",
         label: t("commandPalette.openSettings"),
-        icon: <Settings className="w-4 h-4" />,
+        icon: <Settings className="size-4" />,
         shortcut: "⌘,",
         action: () => run(() => openTab("settings")),
       },
@@ -207,9 +207,9 @@ export function CommandPalette() {
             : t("commandPalette.darkTheme"),
         icon:
           theme === "dark" ? (
-            <Sun className="w-4 h-4" />
+            <Sun className="size-4" />
           ) : (
-            <Moon className="w-4 h-4" />
+            <Moon className="size-4" />
           ),
         action: () => run(() => setTheme(theme === "dark" ? "light" : "dark")),
       },
@@ -219,16 +219,16 @@ export function CommandPalette() {
           ? t("commandPalette.showSidebar")
           : t("commandPalette.hideSidebar"),
         icon: sidebarCollapsed ? (
-          <PanelLeft className="w-4 h-4" />
+          <PanelLeft className="size-4" />
         ) : (
-          <PanelLeftClose className="w-4 h-4" />
+          <PanelLeftClose className="size-4" />
         ),
         action: () => run(() => toggleSidebar()),
       },
       {
         id: "show-shortcuts",
         label: t("commandPalette.showShortcuts"),
-        icon: <Keyboard className="w-4 h-4" />,
+        icon: <Keyboard className="size-4" />,
         action: () => run(() => openTab("settings" as TabType)),
       },
     ],

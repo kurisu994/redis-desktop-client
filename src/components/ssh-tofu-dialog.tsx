@@ -37,42 +37,46 @@ export function SshTofuDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onDismiss()}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck size={18} className="text-primary" />
-            <span>{t("connection.sshHostKeyTitle")}</span>
-          </DialogTitle>
-          <DialogDescription>
-            {t("connection.sshHostKeyDescription", {
-              host: request?.host ?? "",
-              port: request?.port ?? 0,
-            })}
-          </DialogDescription>
+      <DialogContent className="sm:max-w-[440px] gap-4 p-5">
+        <DialogHeader className="flex-row items-start gap-3 text-left sm:text-left">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary/12 text-primary ring-1 ring-primary/20">
+            <ShieldCheck className="size-5" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1">
+            <DialogTitle className="text-[15px] font-semibold">
+              {t("connection.sshHostKeyTitle")}
+            </DialogTitle>
+            <DialogDescription className="text-[13px] leading-relaxed">
+              {t("connection.sshHostKeyDescription", {
+                host: request?.host ?? "",
+                port: request?.port ?? 0,
+              })}
+            </DialogDescription>
+          </div>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="rounded-md bg-muted p-3">
-            <p className="text-xs font-medium text-muted-foreground mb-1">
+        <div className="space-y-3">
+          <div className="rounded-[10px] border border-border/70 bg-muted/55 p-3 dark:bg-white/[0.04]">
+            <p className="mb-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
               {t("connection.sshHostKeyFingerprint")}
             </p>
-            <code className="block break-all text-sm font-mono text-foreground">
+            <code className="block break-all font-mono text-xs leading-relaxed text-foreground select-text">
               {request?.fingerprint ?? ""}
             </code>
           </div>
 
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             {t("connection.sshHostKeyHint")}
           </p>
         </div>
 
-        <DialogFooter>
-          <Button variant="secondary" onClick={onReject}>
-            <ShieldX size={14} className="mr-1" />
+        <DialogFooter className="pt-1">
+          <Button variant="outline" onClick={onReject}>
+            <ShieldX className="size-3.5" />
             {t("connection.sshHostKeyReject")}
           </Button>
           <Button onClick={onAccept}>
-            <ShieldCheck size={14} className="mr-1" />
+            <ShieldCheck className="size-3.5" />
             {t("connection.sshHostKeyTrust")}
           </Button>
         </DialogFooter>
