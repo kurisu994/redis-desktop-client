@@ -9,7 +9,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -144,19 +143,20 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-6">
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center gap-2 mb-6">
-          <Settings size={20} />
-          <h1 className="text-xl font-semibold">{t("settings.title")}</h1>
+    <div className="flex-1 overflow-y-auto bg-muted/20">
+      <div className="max-w-xl mx-auto px-6 py-6 space-y-5">
+        <div className="flex items-center gap-2 px-1">
+          <Settings className="size-[18px] text-muted-foreground" />
+          <h1 className="text-[17px] font-semibold tracking-[-0.015em] text-foreground">
+            {t("settings.title")}
+          </h1>
         </div>
 
         {/* 外观 */}
-        <SectionHeader
-          icon={<Palette size={16} />}
+        <SettingsGroup
+          icon={<Palette className="size-3.5" />}
           title={t("settings.appearance")}
-        />
-        <div className="flex flex-col gap-4 mb-6">
+        >
           <SettingRow label={t("settings.theme")}>
             <Select value={theme || "dark"} onValueChange={setTheme}>
               <SelectTrigger className="w-40">
@@ -183,33 +183,27 @@ export function SettingsPage() {
               </SelectContent>
             </Select>
           </SettingRow>
-        </div>
-
-        <Separator className="my-4" />
+        </SettingsGroup>
 
         {/* 通用 */}
-        <SectionHeader
-          icon={<Globe size={16} />}
+        <SettingsGroup
+          icon={<Globe className="size-3.5" />}
           title={t("settings.general")}
-        />
-        <div className="flex flex-col gap-4 mb-6">
+        >
           <SettingRow label={t("settings.keySeparator")}>
             <Input
               value={keySeparator}
               onChange={(e) => setKeySeparator(e.target.value)}
-              className="w-20"
+              className="w-20 font-mono text-center"
             />
           </SettingRow>
-        </div>
-
-        <Separator className="my-4" />
+        </SettingsGroup>
 
         {/* 更新 */}
-        <SectionHeader
-          icon={<ArrowDownToLine size={16} />}
+        <SettingsGroup
+          icon={<ArrowDownToLine className="size-3.5" />}
           title={t("update.title")}
-        />
-        <div className="flex flex-col gap-4 mb-6">
+        >
           <SettingRow label={t("settings.autoUpdate")}>
             <Switch
               checked={autoUpdateEnabled}
@@ -225,19 +219,22 @@ export function SettingsPage() {
             />
           </SettingRow>
           {updateProxyEnabled && (
-            <div className="flex flex-col gap-1">
-              <SettingRow label={t("settings.updateProxyUrl")}>
+            <div className="px-3.5 py-2.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-4 text-[13px]">
+                <span className="text-foreground">
+                  {t("settings.updateProxyUrl")}
+                </span>
                 <Input
                   value={updateProxyUrl}
                   onChange={(e) =>
                     persistUpdateProxyConfig(updateProxyEnabled, e.target.value)
                   }
                   placeholder={t("settings.updateProxyPlaceholder")}
-                  className="w-72 font-mono"
+                  className="w-64 font-mono"
                 />
-              </SettingRow>
+              </div>
               <div
-                className={`ml-auto w-72 text-xs ${
+                className={`ml-auto w-64 text-xs leading-relaxed ${
                   proxyValidationMessage
                     ? "text-destructive"
                     : "text-muted-foreground"
@@ -256,7 +253,7 @@ export function SettingsPage() {
             >
               {checking ? (
                 <>
-                  <RefreshCw size={14} className="mr-1 animate-spin" />
+                  <RefreshCw className="size-3.5 animate-spin" />
                   {t("update.checking")}
                 </>
               ) : (
@@ -266,30 +263,29 @@ export function SettingsPage() {
           </SettingRow>
           {/* 检查结果提示 */}
           {manualCheckDone && !updateAvailable && !checking && (
-            <div className="flex items-center gap-2 text-sm text-green-500">
-              <CheckCircle size={14} />
-              {t("settings.upToDate")}
+            <div className="flex items-center gap-2 px-3.5 py-2.5 text-xs font-medium text-[#248A3D] dark:text-[#30D158] bg-[#34C759]/[0.06] dark:bg-[#30D158]/[0.08]">
+              <CheckCircle className="size-3.5 shrink-0" />
+              <span>{t("settings.upToDate")}</span>
             </div>
           )}
           {checkError && !checking && (
-            <div className="flex items-start gap-2 text-sm text-destructive">
-              <AlertCircle size={14} className="mt-0.5 shrink-0" />
-              <div>
-                <div>{t("settings.updateCheckFailed")}</div>
-                <div className="text-xs opacity-80 break-all">{checkError}</div>
+            <div className="flex items-start gap-2 px-3.5 py-2.5 text-xs text-destructive bg-destructive/[0.06]">
+              <AlertCircle className="size-3.5 mt-0.5 shrink-0" />
+              <div className="min-w-0">
+                <div className="font-medium">
+                  {t("settings.updateCheckFailed")}
+                </div>
+                <div className="mt-0.5 opacity-80 break-all">{checkError}</div>
               </div>
             </div>
           )}
-        </div>
-
-        <Separator className="my-4" />
+        </SettingsGroup>
 
         {/* 快捷键说明 */}
-        <SectionHeader
-          icon={<Keyboard size={16} />}
+        <SettingsGroup
+          icon={<Keyboard className="size-3.5" />}
           title={t("shortcuts.title")}
-        />
-        <div className="flex flex-col gap-2 mb-6">
+        >
           <ShortcutRow
             label={t("shortcuts.commandPalette")}
             keys={["⌘", "K"]}
@@ -303,63 +299,67 @@ export function SettingsPage() {
           <ShortcutRow label={t("shortcuts.deleteKey")} keys={["Delete"]} />
           <ShortcutRow label={t("shortcuts.saveEdit")} keys={["⌘", "S"]} />
           <ShortcutRow label={t("shortcuts.settings")} keys={["⌘", ","]} />
-        </div>
-
-        <Separator className="my-4" />
+        </SettingsGroup>
 
         {/* SSH 安全 */}
-        <SectionHeader
-          icon={<Shield size={16} />}
+        <SettingsGroup
+          icon={<Shield className="size-3.5" />}
           title={t("settings.sshSecurity")}
-        />
-        <div className="flex flex-col gap-4 mb-6">
-          <p className="text-sm text-muted-foreground">
+        >
+          <p className="px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
             {t("settings.sshSecurityHint")}
           </p>
           {knownHostsLoading ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="px-3.5 py-3 text-xs text-muted-foreground">
               {t("update.checking")}
             </p>
           ) : knownHosts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="px-3.5 py-3 text-xs text-muted-foreground">
               {t("settings.sshKnownHostsEmpty")}
             </p>
           ) : (
-            <div className="border rounded-md overflow-hidden">
-              <table className="w-full text-sm">
-                <thead className="bg-muted">
+            <div className="overflow-x-auto">
+              <table className="w-full text-[13px]">
+                <thead className="bg-muted/50 border-b border-border/60">
                   <tr>
-                    <th className="px-3 py-2 text-left font-medium">
+                    <th className="px-3.5 py-2 text-left text-xs font-medium text-muted-foreground">
                       {t("settings.sshKnownHostHost")}
                     </th>
-                    <th className="px-3 py-2 text-left font-medium w-20">
+                    <th className="px-3.5 py-2 text-left text-xs font-medium text-muted-foreground w-20">
                       {t("settings.sshKnownHostPort")}
                     </th>
-                    <th className="px-3 py-2 text-left font-medium">
+                    <th className="px-3.5 py-2 text-left text-xs font-medium text-muted-foreground">
                       {t("settings.sshKnownHostFingerprint")}
                     </th>
-                    <th className="px-3 py-2 text-right font-medium w-16">
+                    <th className="px-3.5 py-2 text-right text-xs font-medium text-muted-foreground w-14">
                       {t("actions.delete")}
                     </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-border/50">
                   {knownHosts.map((h) => (
-                    <tr key={`${h.host}:${h.port}`} className="border-t">
-                      <td className="px-3 py-2 font-mono">{h.host}</td>
-                      <td className="px-3 py-2 font-mono">{h.port}</td>
-                      <td className="px-3 py-2 font-mono break-all">
+                    <tr
+                      key={`${h.host}:${h.port}`}
+                      className="hover:bg-accent/40 transition-colors"
+                    >
+                      <td className="px-3.5 py-2 font-mono text-xs text-foreground">
+                        {h.host}
+                      </td>
+                      <td className="px-3.5 py-2 font-mono text-xs tabular-nums text-muted-foreground">
+                        {h.port}
+                      </td>
+                      <td className="px-3.5 py-2 font-mono text-xs tabular-nums text-muted-foreground break-all">
                         {h.fingerprint}
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-3.5 py-2 text-right">
                         <Button
                           variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-destructive hover:text-destructive"
+                          size="icon-sm"
+                          className="text-muted-foreground hover:text-destructive"
                           onClick={() => setKnownHostToDelete(h)}
                           title={t("actions.delete")}
                         >
-                          <Trash2 size={14} />
+                          <Trash2 className="size-3.5" />
                         </Button>
                       </td>
                     </tr>
@@ -368,20 +368,19 @@ export function SettingsPage() {
               </table>
             </div>
           )}
-        </div>
-
-        <Separator className="my-4" />
+        </SettingsGroup>
 
         {/* 关于 */}
-        <SectionHeader
-          icon={<Settings size={16} />}
+        <SettingsGroup
+          icon={<Settings className="size-3.5" />}
           title={t("settings.about")}
-        />
-        <div className="text-sm text-muted-foreground">
-          <p>
-            {t("settings.currentVersion")}: {appVersion}
-          </p>
-        </div>
+        >
+          <SettingRow label={t("settings.currentVersion")}>
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+              {appVersion}
+            </span>
+          </SettingRow>
+        </SettingsGroup>
       </div>
 
       {/* 设置页面内的更新弹窗 */}
@@ -420,19 +419,26 @@ function getProxyValidationMessage(
   }
 }
 
-/** 设置区域标题 */
-function SectionHeader({
+/** Inset Grouped 设置分组卡片 */
+function SettingsGroup({
   icon,
   title,
+  children,
 }: {
   icon: React.ReactNode;
   title: string;
+  children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-2 mb-3">
-      <span className="text-muted-foreground">{icon}</span>
-      <h2 className="text-sm font-semibold">{title}</h2>
-    </div>
+    <section>
+      <div className="flex items-center gap-1.5 px-1 mb-1.5 text-xs font-semibold text-muted-foreground">
+        <span className="opacity-85">{icon}</span>
+        <h2>{title}</h2>
+      </div>
+      <div className="rounded-xl border border-border/70 bg-card shadow-2xs overflow-hidden divide-y divide-border/60">
+        {children}
+      </div>
+    </section>
   );
 }
 
@@ -445,8 +451,8 @@ function SettingRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between">
-      <span className="text-sm">{label}</span>
+    <div className="flex items-center justify-between gap-4 px-3.5 py-2.5 text-[13px]">
+      <span className="text-foreground">{label}</span>
       {children}
     </div>
   );
@@ -455,11 +461,14 @@ function SettingRow({
 /** 快捷键展示行 */
 function ShortcutRow({ label, keys }: { label: string; keys: string[] }) {
   return (
-    <div className="flex items-center justify-between py-1">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <div className="flex gap-1">
+    <div className="flex items-center justify-between gap-4 px-3.5 py-2 text-[13px]">
+      <span className="text-foreground/90">{label}</span>
+      <div className="flex items-center gap-1">
         {keys.map((key, i) => (
-          <kbd key={i} className="px-2 py-0.5 text-xs bg-muted rounded border">
+          <kbd
+            key={i}
+            className="inline-flex min-w-[22px] items-center justify-center rounded-[5px] border border-border/80 bg-muted/70 px-1.5 py-0.5 text-[11px] font-medium text-foreground shadow-2xs"
+          >
             {key}
           </kbd>
         ))}

@@ -119,73 +119,84 @@ export function CliConsole() {
 
   if (!activeConnectionId) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-3">
-        <Terminal className="w-12 h-12 opacity-20" />
-        <p className="text-sm">{t("cli.noConnection")}</p>
+      <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-2.5 bg-muted/15">
+        <Terminal className="size-10 opacity-20" />
+        <p className="text-[13px]">{t("cli.noConnection")}</p>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col min-w-0">
-      {/* Tab 栏 */}
-      <div className="flex items-center border-b border-border bg-card shrink-0 h-9">
+    <div className="flex-1 flex flex-col min-w-0 min-h-0">
+      {/* Tab 栏（macOS Terminal / Safari 紧凑子标签条） */}
+      <div className="flex items-center h-8 bg-muted/40 border-b border-border/70 px-1.5 gap-1 shrink-0">
         <div
-          className="flex items-center flex-1 overflow-x-auto"
+          className="flex items-center flex-1 gap-1 overflow-x-auto py-1"
           role="tablist"
         >
-          {tabs.map((tab) => (
-            <div
-              key={tab.id}
-              className={`flex items-center h-9 text-xs border-r border-border shrink-0 transition-colors ${
-                tab.id === activeTabId
-                  ? "bg-background text-foreground"
-                  : "bg-card text-muted-foreground hover:bg-accent"
-              }`}
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab.id === activeTabId}
-                className="flex items-center gap-1.5 h-full min-w-0 pl-3 pr-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => setActiveTab(tab.id)}
+          {tabs.map((tab) => {
+            const isActive = tab.id === activeTabId;
+            return (
+              <div
+                key={tab.id}
+                className={`flex items-center h-6 rounded-[6px] text-xs shrink-0 transition-all ${
+                  isActive
+                    ? "bg-background text-foreground shadow-xs ring-1 ring-border/60"
+                    : "text-muted-foreground hover:text-foreground hover:bg-background/50"
+                }`}
               >
-                <Terminal className="w-3 h-3" />
-                <span className="max-w-[120px] truncate">{tab.title}</span>
-                <span className="text-muted-foreground">db{tab.db}</span>
-              </button>
-              <button
-                type="button"
-                aria-label={`${t("actions.close")} ${tab.title}`}
-                className="mr-2 p-0.5 rounded hover:bg-muted transition-colors"
-                onClick={(e) => handleCloseTab(e, tab.id)}
-              >
-                <X className="w-3 h-3" />
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className="flex items-center gap-1.5 h-full min-w-0 pl-2.5 pr-1 rounded-l-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  <Terminal className="size-3 shrink-0 opacity-70" />
+                  <span className="max-w-[120px] truncate font-medium">
+                    {tab.title}
+                  </span>
+                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground/80">
+                    db{tab.db}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={`${t("actions.close")} ${tab.title}`}
+                  className="mr-1 size-4 inline-flex items-center justify-center rounded-[4px] text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+                  onClick={(e) => handleCloseTab(e, tab.id)}
+                >
+                  <X className="size-3" />
+                </button>
+              </div>
+            );
+          })}
         </div>
         {/* 新建 Tab 按钮 */}
         <button
           type="button"
-          className="px-2 h-9 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors shrink-0"
+          className="size-6 inline-flex items-center justify-center rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-accent/80 transition-colors shrink-0"
           onClick={handleNewTab}
           title={t("cli.newTab")}
+          aria-label={t("cli.newTab")}
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="size-3.5" />
         </button>
       </div>
 
       {/* 终端区域 */}
       {activeTab ? (
         <div
-          className="flex-1 flex flex-col min-h-0 dark:bg-[#0E0E11] bg-white"
+          className="flex-1 flex flex-col min-h-0 bg-muted/15 dark:bg-black/25"
           data-cli-terminal
         >
           {/* 连接信息横幅 */}
-          <div className="px-3 py-1.5 text-xs text-muted-foreground border-b border-border font-mono">
-            {t("cli.connectedTo", { name: connectionName })} — db{activeTab.db}
-            <span className="ml-2 text-muted-foreground/60">
+          <div className="h-7 px-3 flex items-center text-[11px] font-mono text-muted-foreground bg-muted/20 border-b border-border/60 shrink-0 truncate">
+            <span>
+              {t("cli.connectedTo", { name: connectionName })} —{" "}
+              <span className="tabular-nums">db{activeTab.db}</span>
+            </span>
+            <span className="ml-2 text-muted-foreground/65 truncate">
               ({t("cli.helpHint")})
             </span>
           </div>
@@ -202,12 +213,12 @@ export function CliConsole() {
           />
         </div>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-3">
-          <Terminal className="w-12 h-12 opacity-20" />
-          <p className="text-sm">{t("cli.noTab")}</p>
+        <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-2.5 bg-muted/15">
+          <Terminal className="size-10 opacity-20" />
+          <p className="text-[13px]">{t("cli.noTab")}</p>
           <button
             type="button"
-            className="text-primary text-sm hover:underline"
+            className="text-primary text-xs font-medium hover:underline"
             onClick={handleNewTab}
           >
             {t("cli.newTab")}

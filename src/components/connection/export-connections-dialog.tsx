@@ -6,6 +6,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -92,42 +93,49 @@ export function ExportConnectionsDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="sm:max-w-[440px] gap-4 p-5">
+        <DialogHeader className="gap-0">
           <DialogTitle>{t("connection.exportConnections")}</DialogTitle>
+          <DialogDescription className="sr-only" />
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm text-muted-foreground">
-              {t("browser.totalKeys", { count: selectedIds.length })}
-            </span>
-            <Button size="sm" variant="ghost" onClick={toggleAll}>
-              {selectedIds.length === connections.length
-                ? t("actions.cancel")
-                : "全选"}
-            </Button>
-          </div>
-          <div className="max-h-60 overflow-y-auto space-y-2">
-            {connections.map((c) => (
-              <div key={c.id} className="flex items-center gap-2">
-                <Checkbox
-                  id={`conn-${c.id}`}
-                  checked={selectedIds.includes(c.id)}
-                  onCheckedChange={(checked) => toggleId(c.id, !!checked)}
-                />
+        <div className="space-y-3">
+          {/* 连接选择分组卡 */}
+          <div className="rounded-xl border border-border/70 bg-muted/25 overflow-hidden">
+            <div className="flex items-center justify-between px-3.5 py-2 border-b border-border/60 bg-muted/35">
+              <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                {t("browser.totalKeys", { count: selectedIds.length })}
+              </span>
+              <Button size="xs" variant="ghost" onClick={toggleAll}>
+                {selectedIds.length === connections.length
+                  ? t("browser.deselectAll")
+                  : t("browser.selectAll")}
+              </Button>
+            </div>
+            <div className="max-h-56 overflow-y-auto divide-y divide-border/50">
+              {connections.map((c) => (
                 <label
+                  key={c.id}
                   htmlFor={`conn-${c.id}`}
-                  className="flex items-center cursor-pointer"
+                  className="flex items-center gap-2.5 px-3.5 py-2 cursor-pointer hover:bg-accent/50 transition-colors"
                 >
-                  <span className="text-sm">{c.name || c.host}</span>
-                  <span className="text-xs text-muted-foreground ml-2">
+                  <Checkbox
+                    id={`conn-${c.id}`}
+                    checked={selectedIds.includes(c.id)}
+                    onCheckedChange={(checked) => toggleId(c.id, !!checked)}
+                  />
+                  <span className="text-[13px] font-medium text-foreground truncate">
+                    {c.name || c.host}
+                  </span>
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground ml-auto shrink-0">
                     {c.host}:{c.port}
                   </span>
                 </label>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-          <div className="space-y-2 mt-2">
+
+          {/* 安全选项分组卡 */}
+          <div className="rounded-xl border border-border/70 bg-muted/25 p-3 space-y-2.5">
             <div className="flex items-center gap-2">
               <Checkbox
                 id="include-password"
@@ -136,29 +144,32 @@ export function ExportConnectionsDialog({
               />
               <label
                 htmlFor="include-password"
-                className="text-sm cursor-pointer"
+                className="text-[13px] font-medium text-foreground cursor-pointer"
               >
                 {t("connection.includePassword")}
               </label>
             </div>
             {includePassword && (
-              <div className="flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div className="flex items-start gap-2 rounded-lg border border-[#FF9500]/30 bg-[#FF9500]/10 px-3 py-2 text-xs leading-relaxed text-[#9A5B00] dark:border-[#FF9F0A]/30 dark:bg-[#FF9F0A]/12 dark:text-[#FFB340]">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                 <span>{t("connection.includePasswordWarning")}</span>
               </div>
             )}
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>
+        <DialogFooter className="pt-1">
+          <Button variant="outline" onClick={onClose}>
             {t("actions.cancel")}
           </Button>
           <Button
             onClick={handleExport}
             disabled={exporting || selectedIds.length === 0}
           >
-            {exporting && <Loader2 className="animate-spin" size={14} />}
-            <Download size={16} />
+            {exporting ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : (
+              <Download className="size-3.5" />
+            )}
             {t("actions.export")}
           </Button>
         </DialogFooter>

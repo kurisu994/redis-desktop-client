@@ -208,12 +208,12 @@ export function MonitorPage() {
   }, [activeConnectionId, setMonitoring]);
 
   return (
-    <div className="flex flex-col h-full w-full p-4 gap-3 overflow-hidden">
+    <div className="flex flex-col h-full w-full p-4 gap-3 overflow-hidden bg-muted/20">
       {/* 指标卡片 */}
       {serverInfo && <InfoCards info={serverInfo} />}
 
       {/* 工具栏 */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3 shrink-0">
         <Tabs
           value={activeTab}
           onValueChange={(val) => setActiveTab(val as MonitorTab)}
@@ -230,28 +230,33 @@ export function MonitorPage() {
             value={String(refreshInterval)}
             onValueChange={(val) => setRefreshInterval(parseInt(val, 10))}
           >
-            <SelectTrigger className="w-20 h-8">
+            <SelectTrigger className="w-[72px] h-7 text-xs tabular-nums">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {INTERVAL_OPTIONS.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
+                <SelectItem
+                  key={opt.value}
+                  value={opt.value}
+                  className="tabular-nums"
+                >
                   {opt.label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Button
-            size="sm"
-            variant="secondary"
-            className={
-              paused
-                ? "bg-green-600 hover:bg-green-700 text-white"
-                : "bg-yellow-600 hover:bg-yellow-700 text-white"
-            }
+            size="default"
+            variant="outline"
+            className="h-7 gap-1.5 px-2.5 text-xs"
             onClick={() => setPaused(!paused)}
           >
-            {paused ? t("monitor.resume") : t("monitor.pause")}
+            <span
+              className={`size-2 rounded-full shrink-0 ${
+                paused ? "bg-[#FF9500]" : "bg-[#34C759]"
+              }`}
+            />
+            <span>{paused ? t("monitor.resume") : t("monitor.pause")}</span>
           </Button>
         </div>
       </div>
@@ -262,7 +267,7 @@ export function MonitorPage() {
           <ServerInfoPanel info={serverInfo} />
         )}
         {activeTab === "info" && !serverInfo && (
-          <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
+          <div className="flex items-center justify-center h-full rounded-xl border border-border/70 bg-card/50 text-muted-foreground text-[13px]">
             {loading ? t("monitor.loading") : t("monitor.noData")}
           </div>
         )}

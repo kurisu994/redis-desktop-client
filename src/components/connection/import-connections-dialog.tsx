@@ -127,66 +127,74 @@ export function ImportConnectionsDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="sm:max-w-[440px] gap-4 p-5">
+        <DialogHeader className="gap-0">
           <DialogTitle>{t("connection.importConnections")}</DialogTitle>
-          <DialogDescription />
+          <DialogDescription className="sr-only" />
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="flex gap-2 items-center">
-            <Button variant="outline" onClick={handleSelectFile}>
-              <Upload size={16} />
-              {t("dataImport.selectFile")}
-            </Button>
-            {fileName && (
-              <span className="text-sm text-muted-foreground">
-                {fileName} — {previewCount} {t("dataImport.keys")}
-              </span>
+        <div className="space-y-3">
+          {/* 文件选择与冲突策略分组卡 */}
+          <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Button variant="outline" onClick={handleSelectFile}>
+                <Upload className="size-3.5" />
+                {t("dataImport.selectFile")}
+              </Button>
+              {fileName && (
+                <span
+                  className="font-mono text-xs tabular-nums text-muted-foreground truncate"
+                  title={fileName}
+                >
+                  {fileName} — {previewCount} {t("dataImport.keys")}
+                </span>
+              )}
+            </div>
+
+            {jsonContent && (
+              <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-3">
+                <Label className="text-[13px] font-medium">
+                  {t("connection.conflictStrategy")}
+                </Label>
+                <Select
+                  value={conflictStrategy}
+                  onValueChange={(val) =>
+                    setConflictStrategy(val as typeof conflictStrategy)
+                  }
+                >
+                  <SelectTrigger className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="skip">
+                      {t("connection.conflictSkip")}
+                    </SelectItem>
+                    <SelectItem value="overwrite">
+                      {t("connection.conflictOverwrite")}
+                    </SelectItem>
+                    <SelectItem value="rename">
+                      {t("connection.conflictRename")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             )}
           </div>
 
-          {jsonContent && (
-            <div className="space-y-2">
-              <Label>{t("connection.conflictStrategy")}</Label>
-              <Select
-                value={conflictStrategy}
-                onValueChange={(val) =>
-                  setConflictStrategy(val as typeof conflictStrategy)
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="skip">
-                    {t("connection.conflictSkip")}
-                  </SelectItem>
-                  <SelectItem value="overwrite">
-                    {t("connection.conflictOverwrite")}
-                  </SelectItem>
-                  <SelectItem value="rename">
-                    {t("connection.conflictRename")}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
           {result && (
-            <div className="text-sm px-3 py-2 rounded-lg bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300">
+            <div className="rounded-lg border border-[#34C759]/30 bg-[#34C759]/10 px-3 py-2 text-xs font-medium tabular-nums text-[#248A3D] dark:border-[#30D158]/30 dark:bg-[#30D158]/12 dark:text-[#30D158]">
               {result}
             </div>
           )}
         </div>
-        <DialogFooter>
-          <Button variant="secondary" onClick={handleClose}>
+        <DialogFooter className="pt-1">
+          <Button variant="outline" onClick={handleClose}>
             {t("actions.close")}
           </Button>
           <Button
             onClick={handleImport}
             disabled={importing || !jsonContent || !!result}
           >
-            {importing && <Loader2 className="animate-spin" size={14} />}
+            {importing && <Loader2 className="size-3.5 animate-spin" />}
             {t("actions.import")}
           </Button>
         </DialogFooter>

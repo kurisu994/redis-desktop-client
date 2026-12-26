@@ -33,6 +33,8 @@ import {
   Loader2,
   ChevronUp,
   ChevronDown,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
 import { CapabilityNotice } from "@/components/connection/capability-notice";
 import { translateIpcError } from "@/lib/tauri-api";
@@ -300,111 +302,136 @@ export function ConnectionDialog() {
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[85vh] flex flex-col">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-xl max-h-[85vh] flex flex-col gap-3.5 p-5">
+        <DialogHeader className="gap-0">
           <DialogTitle>
             {isEditing ? t("connection.edit") : t("connection.new")}
           </DialogTitle>
-          <DialogDescription />
+          <DialogDescription className="sr-only" />
         </DialogHeader>
-        <div className="flex-1 overflow-y-auto">
-          <Tabs defaultValue="general">
-            <TabsList variant="line">
-              <TabsTrigger value="general">
-                {t("connection.general")}
-              </TabsTrigger>
-              <TabsTrigger value="ssh">{t("connection.sshTunnel")}</TabsTrigger>
-              <TabsTrigger value="tls">
-                <Shield size={14} />
-                <span>SSL/TLS</span>
-              </TabsTrigger>
-            </TabsList>
 
+        <Tabs
+          defaultValue="general"
+          className="flex-1 min-h-0 flex flex-col gap-3"
+        >
+          <TabsList className="w-full shrink-0">
+            <TabsTrigger value="general">{t("connection.general")}</TabsTrigger>
+            <TabsTrigger value="ssh">{t("connection.sshTunnel")}</TabsTrigger>
+            <TabsTrigger value="tls">
+              <Shield className="size-3.5" />
+              <span>SSL/TLS</span>
+            </TabsTrigger>
+          </TabsList>
+
+          <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
             {/* ========== 常规 Tab ========== */}
-            <TabsContent value="general">
-              <div className="flex flex-col gap-4 pt-2">
-                <div className="space-y-2">
-                  <Label>{t("connection.name")}</Label>
-                  <Input
-                    placeholder={t("connection.namePlaceholder")}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </div>
-                {/* 连接类型选择 */}
-                <div className="space-y-2">
-                  <Label>{t("connection.connectionType")}</Label>
-                  <Select
-                    value={connectionType}
-                    onValueChange={handleConnectionTypeChange}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="standalone">
-                        {t("connection.standalone")}
-                      </SelectItem>
-                      <SelectItem value="sentinel">
-                        {t("connection.sentinelMode")}
-                      </SelectItem>
-                      <SelectItem value="cluster">
-                        {t("connection.clusterMode")}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {(connectionType === "sentinel" ||
-                    connectionType === "cluster") && (
-                    <CapabilityNotice mode={connectionType} />
-                  )}
+            <TabsContent value="general" className="mt-0">
+              <div className="flex flex-col gap-3">
+                {/* 基础连接与模式分组 */}
+                <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-[13px] font-medium">
+                      {t("connection.name")}
+                    </Label>
+                    <Input
+                      placeholder={t("connection.namePlaceholder")}
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </div>
+                  {/* 连接类型选择 */}
+                  <div className="space-y-1.5">
+                    <Label className="text-[13px] font-medium">
+                      {t("connection.connectionType")}
+                    </Label>
+                    <Select
+                      value={connectionType}
+                      onValueChange={handleConnectionTypeChange}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="standalone">
+                          {t("connection.standalone")}
+                        </SelectItem>
+                        <SelectItem value="sentinel">
+                          {t("connection.sentinelMode")}
+                        </SelectItem>
+                        <SelectItem value="cluster">
+                          {t("connection.clusterMode")}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {(connectionType === "sentinel" ||
+                      connectionType === "cluster") && (
+                      <CapabilityNotice mode={connectionType} />
+                    )}
+                  </div>
                 </div>
 
-                {/* Standalone 主机配置 */}
+                {/* Standalone 主机与鉴权配置 */}
                 {connectionType === "standalone" && (
                   <>
-                    <div className="flex gap-3">
-                      <div className="space-y-2 flex-[3]">
-                        <Label>{t("connection.host")}</Label>
-                        <Input
-                          value={host}
-                          onChange={(e) => setHost(e.target.value)}
-                          required
-                        />
+                    <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3">
+                      <div className="flex gap-2.5">
+                        <div className="space-y-1.5 flex-[3]">
+                          <Label className="text-[13px] font-medium">
+                            {t("connection.host")}
+                          </Label>
+                          <Input
+                            value={host}
+                            onChange={(e) => setHost(e.target.value)}
+                            className="font-mono"
+                            required
+                          />
+                        </div>
+                        <div className="space-y-1.5 flex-1">
+                          <Label className="text-[13px] font-medium">
+                            {t("connection.port")}
+                          </Label>
+                          <Input
+                            value={port}
+                            onChange={(e) => setPort(e.target.value)}
+                            className="font-mono tabular-nums"
+                            required
+                            type="number"
+                          />
+                        </div>
                       </div>
-                      <div className="space-y-2 flex-1">
-                        <Label>{t("connection.port")}</Label>
+                      <div className="space-y-1.5">
+                        <Label className="text-[13px] font-medium">
+                          {t("connection.database")}
+                        </Label>
                         <Input
-                          value={port}
-                          onChange={(e) => setPort(e.target.value)}
-                          required
+                          value={db}
+                          onChange={(e) => setDb(e.target.value)}
+                          className="font-mono tabular-nums"
                           type="number"
                         />
                       </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label>{t("connection.username")}</Label>
-                      <Input
-                        value={username}
-                        placeholder="default"
-                        onChange={(e) => setUsername(e.target.value)}
-                      />
-                    </div>
-                    <RedisPasswordField
-                      password={password}
-                      setPassword={setPassword}
-                      clearPassword={clearPassword}
-                      setClearPassword={setClearPassword}
-                      isEditing={isEditing}
-                      hasStoredPassword={!!editingConnection?.hasPassword}
-                      t={t}
-                      checkboxId="clear-redis-password-standalone"
-                    />
-                    <div className="space-y-2">
-                      <Label>{t("connection.database")}</Label>
-                      <Input
-                        value={db}
-                        onChange={(e) => setDb(e.target.value)}
-                        type="number"
+
+                    <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3">
+                      <div className="space-y-1.5">
+                        <Label className="text-[13px] font-medium">
+                          {t("connection.username")}
+                        </Label>
+                        <Input
+                          value={username}
+                          placeholder="default"
+                          onChange={(e) => setUsername(e.target.value)}
+                        />
+                      </div>
+                      <RedisPasswordField
+                        password={password}
+                        setPassword={setPassword}
+                        clearPassword={clearPassword}
+                        setClearPassword={setClearPassword}
+                        isEditing={isEditing}
+                        hasStoredPassword={!!editingConnection?.hasPassword}
+                        t={t}
+                        checkboxId="clear-redis-password-standalone"
                       />
                     </div>
                   </>
@@ -453,21 +480,24 @@ export function ConnectionDialog() {
             </TabsContent>
 
             {/* ========== SSH 隧道 Tab ========== */}
-            <TabsContent value="ssh">
-              <div className="flex flex-col gap-4 pt-2">
-                <div className="flex items-center gap-2">
+            <TabsContent value="ssh" className="mt-0">
+              <div className="flex flex-col gap-3">
+                <div className="rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                  <Label
+                    htmlFor="ssh-enable"
+                    className="text-[13px] font-medium cursor-pointer"
+                  >
+                    {t("connection.enableSsh")}
+                  </Label>
                   <Switch
                     id="ssh-enable"
                     checked={isSshSupported && ssh.enabled}
                     disabled={!isSshSupported}
                     onCheckedChange={(v) => updateSsh({ enabled: v })}
                   />
-                  <Label htmlFor="ssh-enable">
-                    {t("connection.enableSsh")}
-                  </Label>
                 </div>
                 {!isSshSupported && (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="rounded-xl border border-border/70 bg-muted/20 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
                     {t("connection.sshStandaloneOnly")}
                   </p>
                 )}
@@ -483,95 +513,123 @@ export function ConnectionDialog() {
             </TabsContent>
 
             {/* ========== SSL/TLS Tab ========== */}
-            <TabsContent value="tls">
-              <div className="flex flex-col gap-4 pt-2">
-                <div className="flex items-center gap-2">
+            <TabsContent value="tls" className="mt-0">
+              <div className="flex flex-col gap-3">
+                <div className="rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                  <Label
+                    htmlFor="tls-enable"
+                    className="text-[13px] font-medium cursor-pointer"
+                  >
+                    {t("connection.enableTls")}
+                  </Label>
                   <Switch
                     id="tls-enable"
                     checked={tls.enabled}
                     onCheckedChange={(v) => updateTls({ enabled: v })}
                   />
-                  <Label htmlFor="tls-enable">
-                    {t("connection.enableTls")}
-                  </Label>
                 </div>
                 {tls.enabled && (
-                  <>
-                    <p className="text-xs text-muted-foreground">
+                  <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3">
+                    <p className="text-xs leading-relaxed text-muted-foreground">
                       {t("capability.tls.supported")}
                     </p>
-                    <div className="space-y-2">
-                      <Label>{t("connection.tlsCaCert")}</Label>
+                    <div className="space-y-1.5">
+                      <Label className="text-[13px] font-medium">
+                        {t("connection.tlsCaCert")}
+                      </Label>
                       <Input
                         value={tls.caCertPath || ""}
                         onChange={(e) =>
                           updateTls({ caCertPath: e.target.value })
                         }
+                        className="font-mono"
                         placeholder="/path/to/ca.crt"
                       />
                     </div>
-                    <div className="space-y-2">
-                      <Label>{t("connection.tlsClientCert")}</Label>
+                    <div className="space-y-1.5">
+                      <Label className="text-[13px] font-medium">
+                        {t("connection.tlsClientCert")}
+                      </Label>
                       <Input
                         value={tls.clientCertPath || ""}
                         onChange={(e) =>
                           updateTls({ clientCertPath: e.target.value })
                         }
+                        className="font-mono"
                         placeholder="/path/to/client.crt"
                       />
                     </div>
-                    <div className="space-y-2">
-                      <Label>{t("connection.tlsClientKey")}</Label>
+                    <div className="space-y-1.5">
+                      <Label className="text-[13px] font-medium">
+                        {t("connection.tlsClientKey")}
+                      </Label>
                       <Input
                         value={tls.clientKeyPath || ""}
                         onChange={(e) =>
                           updateTls({ clientKeyPath: e.target.value })
                         }
+                        className="font-mono"
                         placeholder="/path/to/client.key"
                       />
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-2.5">
+                      <Label
+                        htmlFor="tls-skip-verify"
+                        className="text-xs font-medium text-[#B25000] dark:text-[#FF9F0A] cursor-pointer leading-snug"
+                      >
+                        {t("connection.tlsSkipVerify")}
+                      </Label>
                       <Switch
                         id="tls-skip-verify"
                         size="sm"
                         checked={tls.skipVerify || false}
                         onCheckedChange={(v) => updateTls({ skipVerify: v })}
                       />
-                      <Label
-                        htmlFor="tls-skip-verify"
-                        className="text-sm text-yellow-500"
-                      >
-                        {t("connection.tlsSkipVerify")}
-                      </Label>
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
             </TabsContent>
-          </Tabs>
+          </div>
+        </Tabs>
 
-          {/* 测试结果提示 */}
-          {testState.status !== "idle" && (
-            <div
-              className={`text-sm px-3 py-2 rounded-lg mt-4 ${
-                testState.status === "testing"
-                  ? "bg-muted text-muted-foreground"
-                  : testState.status === "success"
-                    ? "bg-green-50 text-green-600 dark:bg-green-950 dark:text-green-400"
-                    : "bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400"
-              }`}
-            >
-              {testState.status === "testing"
-                ? t("connection.testing")
+        {/* 测试结果提示微胶囊 */}
+        {testState.status !== "idle" && (
+          <div
+            className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium tabular-nums shrink-0 ${
+              testState.status === "testing"
+                ? "border-border/70 bg-muted/40 text-muted-foreground"
                 : testState.status === "success"
-                  ? `✓ ${t("connection.testSuccess")} — ${testState.message}`
-                  : `✗ ${t("connection.testFailed")}: ${testState.message}`}
-            </div>
-          )}
-        </div>
-        <DialogFooter className="sm:justify-between">
+                  ? "border-[#34C759]/30 bg-[#34C759]/10 text-[#248A3D] dark:border-[#30D158]/30 dark:bg-[#30D158]/12 dark:text-[#30D158]"
+                  : "border-destructive/25 bg-destructive/10 text-destructive"
+            }`}
+          >
+            {testState.status === "testing" ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin shrink-0" />
+                <span>{t("connection.testing")}</span>
+              </>
+            ) : testState.status === "success" ? (
+              <>
+                <CheckCircle2 className="size-3.5 shrink-0" />
+                <span>
+                  {t("connection.testSuccess")} — {testState.message}
+                </span>
+              </>
+            ) : (
+              <>
+                <XCircle className="size-3.5 shrink-0" />
+                <span className="break-all">
+                  {t("connection.testFailed")}: {testState.message}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+
+        <DialogFooter className="sm:justify-between border-t border-border/60 pt-3">
           <Button
-            variant="secondary"
+            variant="outline"
             onClick={handleTest}
             disabled={testState.status === "testing"}
           >
@@ -580,8 +638,8 @@ export function ConnectionDialog() {
             )}
             {t("connection.test")}
           </Button>
-          <div className="flex gap-2">
-            <Button variant="secondary" onClick={closeDialog}>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={closeDialog}>
               {t("actions.cancel")}
             </Button>
             <Button onClick={() => handleSave()} disabled={saving}>
@@ -618,7 +676,7 @@ function RedisPasswordField({
   const [isVisible, setIsVisible] = useState(false);
   const showClear = isEditing && hasStoredPassword;
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5">
       <PasswordInput
         label={t("connection.password")}
         value={clearPassword ? "" : password}
@@ -636,7 +694,7 @@ function RedisPasswordField({
         }
       />
       {showClear && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 pt-0.5">
           <Checkbox
             id={checkboxId}
             checked={clearPassword}
@@ -648,7 +706,7 @@ function RedisPasswordField({
           />
           <label
             htmlFor={checkboxId}
-            className="text-sm cursor-pointer text-muted-foreground"
+            className="text-xs cursor-pointer text-muted-foreground"
           >
             {t("connection.clearPassword")}
           </label>
@@ -677,24 +735,28 @@ function PasswordInput({
   placeholder?: string;
 }) {
   return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
+    <div className="space-y-1.5">
+      <Label className="text-[13px] font-medium">{label}</Label>
       <div className="relative">
         <Input
           value={value}
           onChange={(e) => onValueChange(e.target.value)}
           type={isVisible ? "text" : "password"}
-          className="pr-10"
+          className="pr-8"
           disabled={disabled}
           placeholder={placeholder}
         />
         <button
           type="button"
-          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none"
+          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-none transition-colors"
           onClick={onToggle}
           aria-label={isVisible ? "隐藏密码" : "显示密码"}
         >
-          {isVisible ? <EyeOff size={18} /> : <Eye size={18} />}
+          {isVisible ? (
+            <EyeOff className="size-3.5" />
+          ) : (
+            <Eye className="size-3.5" />
+          )}
         </button>
       </div>
     </div>
@@ -741,92 +803,115 @@ function SentinelForm({
 }) {
   return (
     <>
-      <div className="space-y-2">
-        <Label>{t("connection.sentinelMaster")}</Label>
-        <Input
-          value={masterName}
-          onChange={(e) => setMasterName(e.target.value)}
-          required
-        />
-      </div>
-      <div className="text-sm text-muted-foreground font-medium">
-        {t("connection.sentinelNodes")}
-      </div>
-      {nodes.map((node, i) => (
-        <div key={i} className="flex gap-2 items-center">
+      <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3">
+        <div className="space-y-1.5">
+          <Label className="text-[13px] font-medium">
+            {t("connection.sentinelMaster")}
+          </Label>
           <Input
-            value={node.host}
-            onChange={(e) => {
-              const copy = [...nodes];
-              copy[i] = { ...copy[i], host: e.target.value };
-              setNodes(copy);
-            }}
-            className="flex-[3]"
-            placeholder="127.0.0.1"
+            value={masterName}
+            onChange={(e) => setMasterName(e.target.value)}
+            required
           />
-          <Input
-            value={String(node.port)}
-            onChange={(e) => {
-              const copy = [...nodes];
-              copy[i] = {
-                ...copy[i],
-                port: parseInt(e.target.value, 10) || 26379,
-              };
-              setNodes(copy);
-            }}
-            type="number"
-            className="flex-1"
-            placeholder="26379"
-          />
-          {nodes.length > 1 && (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              className="text-destructive"
-              onClick={() => setNodes(nodes.filter((_, j) => j !== i))}
-            >
-              <Trash2 size={14} />
-            </Button>
-          )}
         </div>
-      ))}
-      <Button
-        size="sm"
-        variant="secondary"
-        onClick={() => setNodes([...nodes, { host: "127.0.0.1", port: 26379 }])}
-      >
-        <Plus size={14} />
-        {t("connection.addNode")}
-      </Button>
-      <div className="space-y-2">
-        <Label>{t("connection.sentinelPasswordLabel")}</Label>
-        <Input
-          value={sentinelPassword}
-          onChange={(e) => setSentinelPassword(e.target.value)}
-          type="password"
-        />
+        <div className="space-y-2">
+          <div className="text-[13px] font-medium text-foreground">
+            {t("connection.sentinelNodes")}
+          </div>
+          <div className="space-y-2">
+            {nodes.map((node, i) => (
+              <div key={i} className="flex gap-2 items-center">
+                <Input
+                  value={node.host}
+                  onChange={(e) => {
+                    const copy = [...nodes];
+                    copy[i] = { ...copy[i], host: e.target.value };
+                    setNodes(copy);
+                  }}
+                  className="flex-[3] font-mono"
+                  placeholder="127.0.0.1"
+                />
+                <Input
+                  value={String(node.port)}
+                  onChange={(e) => {
+                    const copy = [...nodes];
+                    copy[i] = {
+                      ...copy[i],
+                      port: parseInt(e.target.value, 10) || 26379,
+                    };
+                    setNodes(copy);
+                  }}
+                  type="number"
+                  className="flex-1 font-mono tabular-nums"
+                  placeholder="26379"
+                />
+                {nodes.length > 1 && (
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-destructive"
+                    onClick={() => setNodes(nodes.filter((_, j) => j !== i))}
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() =>
+              setNodes([...nodes, { host: "127.0.0.1", port: 26379 }])
+            }
+          >
+            <Plus className="size-3.5" />
+            {t("connection.addNode")}
+          </Button>
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-[13px] font-medium">
+            {t("connection.sentinelPasswordLabel")}
+          </Label>
+          <Input
+            value={sentinelPassword}
+            onChange={(e) => setSentinelPassword(e.target.value)}
+            type="password"
+          />
+        </div>
       </div>
-      <div className="space-y-2">
-        <Label>{t("connection.username")}</Label>
-        <Input value={username} onChange={(e) => setUsername(e.target.value)} />
-      </div>
-      <RedisPasswordField
-        password={password}
-        setPassword={setPassword}
-        clearPassword={clearPassword}
-        setClearPassword={setClearPassword}
-        isEditing={isEditing}
-        hasStoredPassword={hasStoredPassword}
-        t={t}
-        checkboxId="clear-redis-password-sentinel"
-      />
-      <div className="space-y-2">
-        <Label>{t("connection.database")}</Label>
-        <Input
-          value={db}
-          onChange={(e) => setDb(e.target.value)}
-          type="number"
+
+      <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3">
+        <div className="space-y-1.5">
+          <Label className="text-[13px] font-medium">
+            {t("connection.username")}
+          </Label>
+          <Input
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </div>
+        <RedisPasswordField
+          password={password}
+          setPassword={setPassword}
+          clearPassword={clearPassword}
+          setClearPassword={setClearPassword}
+          isEditing={isEditing}
+          hasStoredPassword={hasStoredPassword}
+          t={t}
+          checkboxId="clear-redis-password-sentinel"
         />
+        <div className="space-y-1.5">
+          <Label className="text-[13px] font-medium">
+            {t("connection.database")}
+          </Label>
+          <Input
+            value={db}
+            onChange={(e) => setDb(e.target.value)}
+            className="font-mono tabular-nums"
+            type="number"
+          />
+        </div>
       </div>
     </>
   );
@@ -860,69 +945,83 @@ function ClusterForm({
 }) {
   return (
     <>
-      <div className="text-sm text-muted-foreground font-medium">
-        {t("connection.clusterNodes")}
-      </div>
-      {nodes.map((node, i) => (
-        <div key={i} className="flex gap-2 items-center">
-          <Input
-            value={node.host}
-            onChange={(e) => {
-              const copy = [...nodes];
-              copy[i] = { ...copy[i], host: e.target.value };
-              setNodes(copy);
-            }}
-            className="flex-[3]"
-            placeholder="127.0.0.1"
-          />
-          <Input
-            value={String(node.port)}
-            onChange={(e) => {
-              const copy = [...nodes];
-              copy[i] = {
-                ...copy[i],
-                port: parseInt(e.target.value, 10) || 6379,
-              };
-              setNodes(copy);
-            }}
-            type="number"
-            className="flex-1"
-            placeholder="6379"
-          />
-          {nodes.length > 1 && (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              className="text-destructive"
-              onClick={() => setNodes(nodes.filter((_, j) => j !== i))}
-            >
-              <Trash2 size={14} />
-            </Button>
-          )}
+      <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3">
+        <div className="text-[13px] font-medium text-foreground">
+          {t("connection.clusterNodes")}
         </div>
-      ))}
-      <Button
-        size="sm"
-        variant="secondary"
-        onClick={() => setNodes([...nodes, { host: "127.0.0.1", port: 6379 }])}
-      >
-        <Plus size={14} />
-        {t("connection.addNode")}
-      </Button>
-      <div className="space-y-2">
-        <Label>{t("connection.username")}</Label>
-        <Input value={username} onChange={(e) => setUsername(e.target.value)} />
+        <div className="space-y-2">
+          {nodes.map((node, i) => (
+            <div key={i} className="flex gap-2 items-center">
+              <Input
+                value={node.host}
+                onChange={(e) => {
+                  const copy = [...nodes];
+                  copy[i] = { ...copy[i], host: e.target.value };
+                  setNodes(copy);
+                }}
+                className="flex-[3] font-mono"
+                placeholder="127.0.0.1"
+              />
+              <Input
+                value={String(node.port)}
+                onChange={(e) => {
+                  const copy = [...nodes];
+                  copy[i] = {
+                    ...copy[i],
+                    port: parseInt(e.target.value, 10) || 6379,
+                  };
+                  setNodes(copy);
+                }}
+                type="number"
+                className="flex-1 font-mono tabular-nums"
+                placeholder="6379"
+              />
+              {nodes.length > 1 && (
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  className="text-muted-foreground hover:text-destructive"
+                  onClick={() => setNodes(nodes.filter((_, j) => j !== i))}
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              )}
+            </div>
+          ))}
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() =>
+            setNodes([...nodes, { host: "127.0.0.1", port: 6379 }])
+          }
+        >
+          <Plus className="size-3.5" />
+          {t("connection.addNode")}
+        </Button>
       </div>
-      <RedisPasswordField
-        password={password}
-        setPassword={setPassword}
-        clearPassword={clearPassword}
-        setClearPassword={setClearPassword}
-        isEditing={isEditing}
-        hasStoredPassword={hasStoredPassword}
-        t={t}
-        checkboxId="clear-redis-password-cluster"
-      />
+
+      <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3">
+        <div className="space-y-1.5">
+          <Label className="text-[13px] font-medium">
+            {t("connection.username")}
+          </Label>
+          <Input
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </div>
+        <RedisPasswordField
+          password={password}
+          setPassword={setPassword}
+          clearPassword={clearPassword}
+          setClearPassword={setClearPassword}
+          isEditing={isEditing}
+          hasStoredPassword={hasStoredPassword}
+          t={t}
+          checkboxId="clear-redis-password-cluster"
+        />
+      </div>
     </>
   );
 }
@@ -957,7 +1056,7 @@ function SshHopList({
   return (
     <div className="flex flex-col gap-3">
       {/* 链路提示：首跳 → 中转 → 出口 → Redis */}
-      <div className="text-xs text-muted-foreground">
+      <div className="px-1 text-xs leading-relaxed text-muted-foreground">
         {t("connection.sshHopHint")}
       </div>
       {hops.map((hop, i) => (
@@ -975,11 +1074,11 @@ function SshHopList({
       ))}
       <Button
         size="sm"
-        variant="secondary"
+        variant="outline"
         onClick={() => onChange([...hops, { ...defaultHop }])}
         className="self-start"
       >
-        <Plus size={14} />
+        <Plus className="size-3.5" />
         {t("connection.sshAddHop")}
       </Button>
     </div>
@@ -1024,15 +1123,17 @@ function HopCard({
     : t("connection.sshHopEmpty");
 
   return (
-    <div className="rounded-lg border bg-muted/30 p-3 flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <div className="text-sm">
-          <span className="font-medium">
+    <div className="rounded-xl border border-border/70 bg-muted/25 p-3.5 space-y-3">
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-border/60">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-[13px] font-medium text-foreground shrink-0">
             #{index + 1} {roleLabel}
           </span>
-          <span className="ml-2 text-muted-foreground">{summary}</span>
+          <span className="font-mono text-xs tabular-nums text-muted-foreground truncate">
+            {summary}
+          </span>
         </div>
-        <div className="flex gap-1">
+        <div className="flex items-center gap-0.5 shrink-0">
           {onMoveUp && (
             <Button
               size="icon-sm"
@@ -1040,7 +1141,7 @@ function HopCard({
               onClick={onMoveUp}
               aria-label={t("connection.sshHopMoveUp")}
             >
-              <ChevronUp size={14} />
+              <ChevronUp className="size-3.5" />
             </Button>
           )}
           {onMoveDown && (
@@ -1050,48 +1151,56 @@ function HopCard({
               onClick={onMoveDown}
               aria-label={t("connection.sshHopMoveDown")}
             >
-              <ChevronDown size={14} />
+              <ChevronDown className="size-3.5" />
             </Button>
           )}
           {onRemove && (
             <Button
               size="icon-sm"
               variant="ghost"
-              className="text-destructive"
+              className="text-muted-foreground hover:text-destructive"
               onClick={onRemove}
               aria-label={t("connection.sshHopRemove")}
             >
-              <Trash2 size={14} />
+              <Trash2 className="size-3.5" />
             </Button>
           )}
         </div>
       </div>
 
       {/* host / port */}
-      <div className="flex gap-3">
-        <div className="space-y-2 flex-[3]">
-          <Label>{t("connection.sshHost")}</Label>
+      <div className="flex gap-2.5">
+        <div className="space-y-1.5 flex-[3]">
+          <Label className="text-[13px] font-medium">
+            {t("connection.sshHost")}
+          </Label>
           <Input
             value={hop.host}
             onChange={(e) => onPatch({ host: e.target.value })}
+            className="font-mono"
             required
           />
         </div>
-        <div className="space-y-2 flex-1">
-          <Label>{t("connection.sshPort")}</Label>
+        <div className="space-y-1.5 flex-1">
+          <Label className="text-[13px] font-medium">
+            {t("connection.sshPort")}
+          </Label>
           <Input
             value={String(hop.port)}
             onChange={(e) =>
               onPatch({ port: parseInt(e.target.value, 10) || 22 })
             }
+            className="font-mono tabular-nums"
             type="number"
           />
         </div>
       </div>
 
       {/* username */}
-      <div className="space-y-2">
-        <Label>{t("connection.sshUsername")}</Label>
+      <div className="space-y-1.5">
+        <Label className="text-[13px] font-medium">
+          {t("connection.sshUsername")}
+        </Label>
         <Input
           value={hop.username}
           onChange={(e) => onPatch({ username: e.target.value })}
@@ -1100,8 +1209,10 @@ function HopCard({
       </div>
 
       {/* authType */}
-      <div className="space-y-2">
-        <Label>{t("connection.sshAuthType")}</Label>
+      <div className="space-y-1.5">
+        <Label className="text-[13px] font-medium">
+          {t("connection.sshAuthType")}
+        </Label>
         <Select
           value={hop.authType}
           onValueChange={(val) =>
@@ -1133,11 +1244,14 @@ function HopCard({
         />
       ) : (
         <>
-          <div className="space-y-2">
-            <Label>{t("connection.sshKeyPath")}</Label>
+          <div className="space-y-1.5">
+            <Label className="text-[13px] font-medium">
+              {t("connection.sshKeyPath")}
+            </Label>
             <Input
               value={hop.privateKeyPath || ""}
               onChange={(e) => onPatch({ privateKeyPath: e.target.value })}
+              className="font-mono"
               placeholder="~/.ssh/id_rsa"
             />
           </div>

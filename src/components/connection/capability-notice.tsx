@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Info } from "lucide-react";
 import { getBackendCapabilities } from "@/lib/tauri-api";
 
 const FALLBACK_KEYS = {
@@ -40,5 +41,10 @@ export function CapabilityNotice({ mode }: { mode: "sentinel" | "cluster" }) {
   }, [mode]);
 
   if (!detailKey) return null;
-  return <p className="text-xs text-muted-foreground">{t(detailKey)}</p>;
+  return (
+    <div className="flex items-start gap-2 rounded-[8px] border border-border/70 bg-muted/40 px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
+      <Info className="size-3.5 mt-0.5 shrink-0 text-muted-foreground/80" />
+      <span>{t(detailKey)}</span>
+    </div>
+  );
 }

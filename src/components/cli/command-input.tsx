@@ -367,44 +367,54 @@ export function CommandInput({
   );
 
   return (
-    <div className="relative border-t border-border">
+    <div className="relative border-t border-border/70 bg-background/70">
       {/* 参数提示 */}
       {activeHint && (
-        <div className="px-3 py-1 text-xs text-muted-foreground font-mono bg-muted/50 dark:bg-muted/5 border-b border-border">
+        <div className="px-3 py-1 text-[11px] text-muted-foreground font-mono bg-muted/30 border-b border-border/60 truncate">
           {activeHint}
         </div>
       )}
 
-      {/* 自动补全下拉 */}
+      {/* 自动补全下拉（macOS 毛玻璃浮层菜单） */}
       {showSuggestions && (
-        <div className="absolute bottom-full left-0 right-0 z-10 max-h-48 overflow-y-auto bg-card border border-border rounded-t-lg shadow-lg">
-          {suggestions.map((cmd, i) => (
-            <button
-              key={cmd}
-              className={`w-full text-left px-3 py-1.5 font-mono text-sm flex justify-between items-center ${
-                i === selectedSuggestion
-                  ? "bg-primary-100 dark:bg-primary-900/30 text-primary"
-                  : "hover:bg-accent"
-              }`}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                setInput(cmd + " ");
-                setShowSuggestions(false);
-                focusInput();
-              }}
-            >
-              <span>{cmd}</span>
-              <span className="text-xs text-muted-foreground truncate ml-4">
-                {REDIS_COMMANDS[cmd]}
-              </span>
-            </button>
-          ))}
+        <div className="absolute bottom-full left-2 right-2 mb-1.5 z-20 max-h-52 overflow-y-auto rounded-[10px] border border-border/70 bg-popover/90 p-1 shadow-[0_10px_30px_-5px_rgba(0,0,0,0.22)] backdrop-blur-2xl backdrop-saturate-150">
+          {suggestions.map((cmd, i) => {
+            const isSelected = i === selectedSuggestion;
+            return (
+              <button
+                key={cmd}
+                type="button"
+                className={`w-full text-left px-2.5 py-1 rounded-[5px] font-mono text-xs flex justify-between items-center gap-4 transition-colors ${
+                  isSelected
+                    ? "bg-primary text-primary-foreground"
+                    : "text-foreground hover:bg-accent/80"
+                }`}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  setInput(cmd + " ");
+                  setShowSuggestions(false);
+                  focusInput();
+                }}
+              >
+                <span className="font-medium shrink-0">{cmd}</span>
+                <span
+                  className={`text-[11px] truncate ${
+                    isSelected
+                      ? "text-primary-foreground/80"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  {REDIS_COMMANDS[cmd]}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
 
       {/* 输入框 */}
       <div className="flex items-center gap-2 px-3 py-2">
-        <span className="text-green-500 font-mono text-sm select-none shrink-0">
+        <span className="text-primary font-mono text-[13px] font-medium select-none shrink-0">
           redis&gt;
         </span>
         <input
@@ -419,7 +429,7 @@ export function CommandInput({
           }}
           disabled={disabled}
           placeholder={t("cli.placeholder")}
-          className="flex-1 bg-transparent outline-none font-mono text-sm text-foreground placeholder:text-muted-foreground"
+          className="flex-1 bg-transparent outline-none font-mono text-[13px] leading-5 text-foreground placeholder:text-muted-foreground/70"
           autoComplete="off"
           spellCheck={false}
         />

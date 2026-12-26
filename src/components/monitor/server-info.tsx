@@ -1,18 +1,15 @@
 "use client";
 
 import { useTranslation } from "react-i18next";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import type { ServerInfo } from "@/lib/tauri-api";
 
-/** Badge 颜色映射 */
-const colorMap = {
-  primary: "",
-  success: "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200",
-  warning:
-    "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200",
-  secondary: "",
-  danger: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200",
+/** 关键指标卡片语义圆点颜色 */
+const dotColorMap = {
+  version: "bg-primary",
+  uptime: "bg-[#34C759] dark:bg-[#30D158]",
+  memory: "bg-[#FF9500] dark:bg-[#FF9F0A]",
+  clients: "bg-[#AF52DE] dark:bg-[#BF5AF2]",
+  keys: "bg-[#5856D6] dark:bg-[#5E5CE6]",
 } as const;
 
 /** 关键指标卡片组 — 展示 Redis 版本、运行时间、内存、连接数、Key 总数 */
@@ -39,44 +36,52 @@ export function InfoCards({ info }: { info: ServerInfo }) {
     {
       label: t("monitor.version"),
       value: server.redis_version || "-",
-      color: "primary" as const,
+      tone: "version" as const,
     },
     {
       label: t("monitor.uptime"),
       value: `${uptimeDays}${t("monitor.days")} ${uptimeHours}${t("monitor.hours")}`,
-      color: "success" as const,
+      tone: "uptime" as const,
     },
     {
       label: t("monitor.usedMemory"),
       value: memory.used_memory_human || "-",
-      color: "warning" as const,
+      tone: "memory" as const,
     },
     {
       label: t("monitor.clients"),
       value: clients.connected_clients || "0",
-      color: "secondary" as const,
+      tone: "clients" as const,
     },
     {
       label: t("monitor.totalKeys"),
       value: totalKeys.toLocaleString(),
-      color: "danger" as const,
+      tone: "keys" as const,
     },
   ];
 
   return (
-    <div className="grid grid-cols-5 gap-3">
+    <div className="grid grid-cols-5 gap-2.5 shrink-0">
       {cards.map((card) => (
-        <Card key={card.label} className="bg-muted">
-          <CardContent className="p-3 text-center">
-            <p className="text-xs text-muted-foreground">{card.label}</p>
-            <Badge
-              variant="secondary"
-              className={`mt-1 ${colorMap[card.color]}`}
-            >
-              {card.value}
-            </Badge>
-          </CardContent>
-        </Card>
+        <div
+          key={card.label}
+          className="rounded-xl border border-border/70 bg-card px-3.5 py-2.5 shadow-2xs flex flex-col justify-between gap-1 min-w-0"
+        >
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-[11px] font-medium text-muted-foreground truncate">
+              {card.label}
+            </span>
+            <span
+              className={`size-1.5 rounded-full shrink-0 ${dotColorMap[card.tone]}`}
+            />
+          </div>
+          <div
+            className="text-[18px] font-semibold tracking-tight tabular-nums text-foreground truncate"
+            title={card.value}
+          >
+            {card.value}
+          </div>
+        </div>
       ))}
     </div>
   );
@@ -105,30 +110,39 @@ export function ServerInfoPanel({ info }: { info: ServerInfo }) {
   };
 
   return (
-    <div className="grid grid-cols-3 gap-3 overflow-y-auto">
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 h-full overflow-y-auto content-start">
       {sections.map((section) => {
         const data = info[section];
         if (!data || Object.keys(data).length === 0) return null;
         return (
-          <Card key={section} className="bg-muted">
-            <CardContent className="p-3">
-              <h4 className="text-xs font-semibold text-primary mb-2">
+          <div
+            key={section}
+            className="rounded-xl border border-border/70 bg-card shadow-2xs overflow-hidden flex flex-col"
+          >
+            <div className="px-3.5 py-2 border-b border-border/60 bg-muted/35">
+              <h4 className="text-xs font-semibold text-foreground">
                 {sectionLabels[section] || section}
               </h4>
-              <div className="space-y-1">
-                {Object.entries(data).map(([key, value]) => (
-                  <div key={key} className="flex justify-between text-xs gap-2">
-                    <span className="text-muted-foreground truncate shrink-0">
-                      {key}
-                    </span>
-                    <span className="text-foreground truncate text-right">
-                      {value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+            </div>
+            <div className="divide-y divide-border/40 px-3.5">
+              {Object.entries(data).map(([key, value]) => (
+                <div
+                  key={key}
+                  className="flex items-center justify-between gap-3 py-1.5 text-xs"
+                >
+                  <span className="text-muted-foreground truncate shrink-0">
+                    {key}
+                  </span>
+                  <span
+                    className="font-mono tabular-nums text-foreground truncate text-right select-text"
+                    title={value}
+                  >
+                    {value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         );
       })}
     </div>

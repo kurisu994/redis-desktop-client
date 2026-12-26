@@ -28,7 +28,7 @@ export function MessageList({
 
   if (filtered.length === 0) {
     return (
-      <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
+      <div className="flex items-center justify-center h-full text-muted-foreground text-[13px]">
         {t("pubsub.noMessages")}
       </div>
     );
@@ -39,14 +39,19 @@ export function MessageList({
       data={filtered}
       followOutput="smooth"
       itemContent={(_, msg) => (
-        <div className="flex items-start gap-3 px-3 py-1.5 border-b border-border/50 text-xs hover:bg-accent">
-          <span className="text-muted-foreground shrink-0 w-20 font-mono">
+        <div className="flex items-start gap-3 px-3.5 py-2 border-b border-border/40 text-xs leading-5 hover:bg-accent/50 transition-colors">
+          <span className="text-muted-foreground shrink-0 w-[68px] font-mono text-[11px] tabular-nums select-none pt-px">
             {new Date(msg.timestamp).toLocaleTimeString()}
           </span>
-          <span className="text-primary shrink-0 font-mono truncate max-w-40">
+          <span
+            className="text-primary shrink-0 font-mono text-xs font-medium truncate max-w-44"
+            title={msg.channel}
+          >
             {msg.channel}
           </span>
-          <span className="text-foreground break-all">{msg.message}</span>
+          <span className="text-foreground text-[12.5px] leading-5 break-all select-text">
+            {msg.message}
+          </span>
         </div>
       )}
     />
