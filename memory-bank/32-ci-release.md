@@ -15,7 +15,7 @@ paths:
 
 - 前端：ESLint + TypeScript 类型检查。
 - 后端：`cargo clippy --all-targets --all-features -- -D warnings` + `cargo test`。
-- 跨平台构建验证：macOS ARM / Intel、Linux、Windows。
+- 跨平台构建验证：macOS ARM（`macos-15` / `aarch64-apple-darwin`）、macOS Intel（`macos-15-intel` / `x86_64-apple-darwin`）、Linux（`ubuntu-22.04`）、Windows（`windows-latest`）；macOS 双架构拆分至独立托管机池并在任务名中附带 `target`，避免同时挤占 `macos-latest` Arm64 池导致排队超时。
 - Linux 打包固定使用 `ubuntu-22.04`（glibc 2.35），与 Release 保持一致；不要改为 `ubuntu-latest`，否则新 glibc 依赖会破坏旧系统兼容性。打包的 Rust cache key 包含 matrix.os 和 target，防止复用旧 Ubuntu 构建的本机依赖。
 - Lint job 运行 AppImage 元数据回归测试；Linux 构建后在独立临时目录解包，检查 `.DirIcon`、desktop 和图标链接可迁移且可解析。
 - Linux 产物经 Xvfb / D-Bus 启动验证，在独立 HOME/XDG 目录分别使用 en_US、de_DE、zh_CN locale，要求运行 20 秒并显示窗口；日志和截图上传至 `appimage-smoke-ubuntu-22.04` artifact，截图用于检查渲染与语言（窗口检查本身不验证文案）。
@@ -23,7 +23,7 @@ paths:
 
 ## Release 流水线（`.github/workflows/release.yml`，Tag 触发）
 
-- 三平台并行 Tauri 构建。
+- 三平台四目标并行 Tauri 构建（Runner 矩阵与 CI 一致：`macos-15`、`macos-15-intel`、`ubuntu-22.04`、`windows-latest`）。
 - 自动生成 `latest.json` 更新清单。
 - 自动创建 GitHub Release 并上传产物。
 - Tauri CLI 固定为 `2.12.0`：首个包含上游 [#15596](https://github.com/tauri-apps/tauri/pull/15596) 的版本，修复 AppImage `.DirIcon`/desktop 的绝对软链接。发版前应确认普通 CI 的 Linux 构建及元数据检查通过；历史已发布包不会因依赖升级自动改变。

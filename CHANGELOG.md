@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+### 🐛 修复
+
+- 拆分 macOS 构建与发布流水线托管机池（Apple Silicon 使用 `macos-15`、Intel 使用 `macos-15-intel`），修复因 GitHub Actions `macos-latest` Arm64 机池容量排队超时导致 macOS 安装包缺失的问题。
+
 ### 🔧 变更
 
 - 将项目许可证从 MIT 更改为 [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)（SPDX：`LicenseRef-MITNC-1.0`）。

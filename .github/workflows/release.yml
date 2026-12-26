@@ -11,16 +11,16 @@ concurrency:
 
 jobs:
   release:
-    name: Release (${{ matrix.os }})
+    name: Release (${{ matrix.os }}, ${{ matrix.target }})
     permissions:
       contents: write
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-15
             target: aarch64-apple-darwin
-          - os: macos-latest
+          - os: macos-15-intel
             target: x86_64-apple-darwin
           # Keep in sync with CI: newer glibc breaks Ubuntu 22.04 users.
           - os: ubuntu-22.04

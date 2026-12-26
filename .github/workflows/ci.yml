@@ -99,15 +99,15 @@ jobs:
         run: cargo test --all-features
 
   build:
-    name: Build (${{ matrix.os }})
+    name: Build (${{ matrix.os }}, ${{ matrix.target }})
     needs: [lint, test]
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-15
             target: aarch64-apple-darwin
-          - os: macos-latest
+          - os: macos-15-intel
             target: x86_64-apple-darwin
           # Match the oldest supported Linux runtime (glibc 2.35).
           - os: ubuntu-22.04
