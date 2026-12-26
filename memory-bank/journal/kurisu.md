@@ -137,3 +137,12 @@ main 发布提交 f6919c1 的六项 CI 全成功后推送 v0.2.11 标签，Relea
 - 自动化复核 `v0.2.13` Release：17 个附件均完整上传且含 SHA256 digest，7 份 `.sig` 签名与 `latest.json` 及 `tauri.conf.json` 公钥 ID（`7C7198452C899DB6`）完全一致，`latest.json` 含完整 11 个平台条目，`/releases/latest/download/latest.json` 端点字节一致（SHA256 `101cea2b6fc7745b8d6ab828a6f4f08e7b53162c31779d15b3ce1504be80d78a`）。
 - 发布验收已归档至 `memory-bank/archive/2026-12/v0.2.13-release.md` 并更新 `memory-bank/active/main.md`。
 
+## 2026-12-26 — Apple HIG 界面与窗口交互升级
+
+- 通过两波次并行蜂群完成全应用 Apple HIG（macOS Sonoma/Sequoia 原生开发者工具）UI 与交互升级，严格按文件白名单收敛，不新增任何 npm/Cargo 依赖、不改 Rust 业务逻辑与 Store 契约，以 4 个独立原子提交逐步审查验证并推送至 `origin/main`：
+  - `76396bb`：切换到 SF Pro / PingFang SC / SF Mono 系统字体栈与 Apple System Blue 语义色令牌，收敛 14 个基础 UI 原子并升级 `ConfirmDangerDialog`（macOS Alert）、`CommandPalette`（Spotlight）、`SshTofuDialog`、`UpdateDialog`。
+  - `36882e2`：配置 Tauri `titleBarStyle: "Overlay"`、`hiddenTitle: true` 与 `core:window:allow-start-dragging` / `core:window:allow-toggle-maximize` 最小权限；新建毛玻璃 `ContextMenu`；主页重构为全高 Source List 侧边栏与融合式 Unified Toolbar；`ConnectionItem` 移除原生 `confirm()` 与手写右键菜单。
+  - `07154ed`：升级数据浏览器（语义表面色、hairline 拖拽条、Status Bar、Search Field、Segmented Control、NSTableView），`KeyList`/`KeyTree` 去除荧光阴影与原生 checkbox 且严守零 `backdrop-blur` 性能红线，`KeyDetail` 移除原生 `prompt()`、手写更多菜单及硬编码中文，`StringViewer`/`ValueFormatEditor` 升级 Segmented Pill 与标准 `DropdownMenu`。
+  - `01b8319`：升级设置页（Inset Grouped）、监控页（Activity Monitor 仪表卡与柔和图表）、CLI 终端（紧凑子标签条与毛玻璃补全浮层）、Pub/Sub（分组工具条与零模糊虚拟消息行）以及连接/导入导出 Sheet 弹窗。
+- 全量验证通过：`just fmt`、`just lint`（ESLint + `tsc --noEmit` + `cargo clippy -D warnings`）、`just i18n-check`、`just test-rust`（67/67）与 `just build-web`。
+

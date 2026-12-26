@@ -8,6 +8,11 @@
 
 ## [Unreleased]
 
+### 🔧 变更
+
+- 全面升级应用界面与窗口交互为 Apple HIG（macOS 原生桌面工具）风格：采用系统原生字体栈（SF Pro / PingFang SC / SF Mono）、Apple System Blue 与三级语义表面色，重构为全高 Source List 侧边栏与融合式 Unified Toolbar（启用 Tauri Overlay 标题栏与窗口拖拽/最大化最小权限）。
+- 升级数据浏览器、设置页、监控面板、CLI 终端、Pub/Sub 与连接/导入导出弹窗为紧凑桌面控件、macOS Segmented Control / Inset Grouped / NSTableView / Spotlight 样式，移除 `ConnectionItem` 与 `KeyDetail` 中的原生 `confirm()` / `prompt()` 与手写下拉菜单，并优化大列表悬停态与渲染性能。
+
 ---
 
 ## [0.2.13] — 2026-12-26

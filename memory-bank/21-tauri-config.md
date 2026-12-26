@@ -14,12 +14,12 @@ paths:
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `productName`                   | `Redis Desktop Client`                                                                                                                                                                 |
 | `identifier`                    | `com.redis-desktop-client`                                                                                                                                                             |
-| `version`                       | `0.2.10`                                                                                                                                                                               |
+| `version`                       | `0.2.13`                                                                                                                                                                               |
 | `build.frontendDist`            | `../out`                                                                                                                                                                               |
 | `build.devUrl`                  | `http://localhost:3000`                                                                                                                                                                |
 | `build.beforeDevCommand`        | `pnpm dev`                                                                                                                                                                             |
 | `build.beforeBuildCommand`      | `pnpm build`                                                                                                                                                                           |
-| 窗口尺寸                        | 默认 1440×900，最小 960×600，居中启动，不全屏，禁用 dragDrop                                                                                                                           |
+| 窗口尺寸与外观                  | 默认 1440×900，最小 960×600，居中启动，不全屏，禁用 dragDrop；启用 `titleBarStyle: "Overlay"` 与 `hiddenTitle: true` 适配 macOS 全高侧边栏与融合式工具栏                               |
 | CSP                             | `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none';` |
 | `bundle.createUpdaterArtifacts` | `true`（构建时自动生成更新产物 + 签名）                                                                                                                                                |
 | `bundle.targets`                | `all`（三平台全打包）                                                                                                                                                                  |
@@ -29,7 +29,7 @@ paths:
 
 ## 权限（`src-tauri/capabilities/`）
 
-- 当前只有 `default.json` 一份能力清单，Tauri 权限按**最小范围**声明。
+- 当前只有 `default.json` 一份能力清单，Tauri 权限按**最小范围**声明，包含基础核心、弹窗、更新、进程重启、外链打开、AppData 读写以及窗口拖拽/双击最大化所需最小权限（`core:window:allow-start-dragging`、`core:window:allow-toggle-maximize`）。
 - ❌ **不要扩展 Tauri capabilities 超过最小范围**：新增权限需在 PR 描述说明安全影响。
 - ❌ **不要绕过签名校验做应用更新**：Tauri Updater 的 Ed25519 公钥写在 `tauri.conf.json`，不可移除。
 - 涉及文件系统、进程调用、更新、SSH 隧道、Redis 连接的改动，必须在 PR 中说明安全影响。

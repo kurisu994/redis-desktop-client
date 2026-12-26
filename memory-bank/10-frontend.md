@@ -34,7 +34,7 @@ paths:
 
 - **Next.js 16 静态导出**：`next.config.ts` 设置 `output: 'export'`，构建产物落在 `out/`，由 Tauri 加载（不跑 Next Server）。开发用 `next dev --turbopack`。
 - **React 19 + TypeScript 5**，函数组件 + Hooks，不写 class 组件。
-- **shadcn/ui + Tailwind 4**：组件用 `pnpm dlx shadcn add` 加入，全部落在 `components/ui/`；Tailwind 4 是 CSS-first 配置，写在 `app/globals.css`。
+- **shadcn/ui + Tailwind 4 + Apple HIG 视觉体系**：基础组件全部落在 `components/ui/`（19 个，含基于 `radix-ui` 的毛玻璃 `context-menu.tsx`）；Tailwind 4 CSS-first 配置写在 `app/globals.css`，采用原生系统字体栈（`-apple-system` / `SF Pro` / `PingFang SC` / `SF Mono`，不再加载 Google Geist）、Apple System Blue 主色与三级语义表面色，全局 13px 桌面紧凑排版。
 
 ## 目录组织
 
@@ -60,14 +60,14 @@ src/
 │   │       └── json-validation-error.tsx / add-field-dialog.tsx / value-editor-utils.ts
 │   ├── cli/                          # cli-console / command-input / terminal-output
 │   ├── connection/                   # connection-dialog + 连接导入导出对话框
-│   ├── layout/                       # title-bar / sidebar / tab-bar / connection-banner / settings-page / welcome-page 等
+│   ├── layout/                       # title-bar（融合式工具栏）/ sidebar（全高 Source List）/ connection-item / connection-banner / settings-page / welcome-page 等
 │   ├── monitor/                      # monitor-page / server-info / realtime-charts / slow-log / log-panel
 │   ├── pubsub/                       # pubsub-page / message-list
-│   ├── ui/                           # shadcn/ui 基础组件（18 个）
+│   ├── ui/                           # shadcn/ui 与 Radix 基础组件（19 个，含 context-menu）
 │   ├── providers.tsx                 # 主题 + Tooltip + Toast + i18n
 │   ├── error-boundary.tsx
-│   ├── command-palette.tsx           # ⌘K
-│   ├── confirm-danger-dialog.tsx
+│   ├── command-palette.tsx           # ⌘K（macOS Spotlight 风格）
+│   ├── confirm-danger-dialog.tsx     # macOS Alert 危险确认弹窗
 │   ├── update-dialog.tsx
 │   └── ssh-tofu-dialog.tsx           # SSH 首次连接指纹确认
 ├── hooks/                            # use-global-shortcuts / use-connection-drag
@@ -93,6 +93,10 @@ src/
 
 ## 前端设计模式
 
+- **macOS 原生桌面外壳与交互规范**：
+  - `src/app/page.tsx` 采用左右贯通的全高侧边栏（`Sidebar` Source List，折叠时返回 `null`）+ 右侧融合式顶部工具栏（`TitleBar` Unified Toolbar，移除原独立 `TabBar` 渲染，工作区切换以中央 macOS Segmented Control 承载），macOS 桌面端按 `titleBarStyle: "Overlay"` 为红绿灯保留安全区并标注 `data-tauri-drag-region`。
+  - 控件与浮层遵循 Apple HIG：`Tabs` 默认采用 macOS Segmented Control，`Select` / `DropdownMenu` / `ContextMenu` / `Dialog` 采用毛玻璃浮层与系统蓝高亮，`ConfirmDangerDialog` 采用居中双等宽按钮 macOS Alert，`CommandPalette` 采用顶部居中 Spotlight 面板，`SettingsPage` 与连接弹窗采用 Inset Grouped 分组卡片。
+  - `ConnectionItem` 与 `KeyDetail` 已全面移除浏览器原生 `confirm()`、`prompt()` 及手写浮层菜单，统一改用 `ConfirmDangerDialog`、`Dialog`、`ContextMenu` 与 `DropdownMenu`。
 - **IPC 封装层**：所有 Tauri IPC 调用统一走 `lib/tauri-api.ts`（底层是 Tauri `invoke`），提供 Mock 实现支持浏览器环境调试（`just dev-web`）。后端推送走 Event 通道（含 `redis://connection-status` 实时连接状态同步）。
 - **会话保持与原地重连**：`ConnectionStatus` 包含 `connected` / `disconnected` / `connecting` / `reconnecting` / `lost`；处于 `reconnecting` 或 `lost` 时通过 `isSessionOpen` 保持主工作区不卸载、不丢失 Tab 与浏览上下文，并通过顶部 `ConnectionBanner`、右键菜单、双击断线项和 ⌘K 命令面板提供原地重连；窗口恢复可见/聚焦时自动节流调用 `ping_redis` 触发即时探活。
 - **组件拆分**：值查看器按数据类型拆分独立模块（`viewers/`），`value-viewer.tsx` 退化为路由分发（v0.2.3 重构，从 1783 行拆为 14 个文件）。
@@ -108,7 +112,8 @@ src/
 
 - ❌ **不要在 Store 之间直接互调**：跨域操作在组件层调度，避免循环依赖。
 - ❌ **不要硬编码中文/英文文案**：所有 UI 文案走 i18n key；新增 key 必须同步 `en-US.json` 和 `zh-CN.json`，`just i18n-check` 校验通过。
-- ❌ **不要使用原生 `confirm()` / `alert()`**：危险操作统一走 `ConfirmDangerDialog`；FLUSH 类需输入确认文本。
+- ❌ **不要使用原生 `confirm()` / `prompt()` / `alert()`**：危险操作统一走 `ConfirmDangerDialog`（FLUSH 类需输入确认文本），输入类交互走受控 `Dialog` Sheet。
+- ❌ **不要在虚拟滚动列表项上使用 `backdrop-blur` 或荧光重阴影**：`KeyList`、`KeyTree`、`MessageList` 行节点保持轻量纯色与语义悬停态，避免大列表滚动掉帧。
 - ❌ **不要在 Key 列表变更后触发整库重新扫描**：新增 / 复制 / 重命名 / 删除应局部更新本地状态（v0.2.4 改进）。
 - ❌ **不要让 Monaco / 大值组件共享同一 model**：用独立 `path` prop 隔离（v0.2.1 修复 Hex 切换数据丢失）。
 - ❌ **不要在表格视图全量加载**：Hash/List/Set/ZSet/Stream 必须服务端分页（每页 200 条）。
