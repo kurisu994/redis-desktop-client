@@ -129,27 +129,29 @@ export function ImportDialog({
         <DialogHeader>
           <DialogTitle>{t("dataImport.title")}</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4 py-2">
+        <div className="space-y-3 py-1">
           <div className="flex items-center gap-2">
-            <Button size="sm" variant="secondary" onClick={handleSelectFile}>
+            <Button variant="outline" onClick={handleSelectFile}>
               {t("dataImport.selectFile")}
             </Button>
             {fileName && (
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground tabular-nums truncate">
                 {fileName} ({keyCount} {t("dataImport.keys")})
               </span>
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label>{t("connection.conflictStrategy")}</Label>
+          <div className="space-y-1.5">
+            <Label className="text-[13px]">
+              {t("connection.conflictStrategy")}
+            </Label>
             <Select
               value={conflictStrategy}
               onValueChange={(val) =>
                 setConflictStrategy(val as "skip" | "overwrite" | "rename")
               }
             >
-              <SelectTrigger className="h-8 text-sm">
+              <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -168,12 +170,12 @@ export function ImportDialog({
 
           {importing && <Progress value={undefined} className="h-1" />}
         </div>
-        <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>
+        <DialogFooter className="pt-1">
+          <Button variant="outline" onClick={onClose}>
             {t("actions.cancel")}
           </Button>
           <Button onClick={handleImport} disabled={importing || !fileContent}>
-            {importing && <Loader2 className="animate-spin" size={14} />}
+            {importing && <Loader2 className="size-3.5 animate-spin" />}
             {t("actions.import")}
           </Button>
         </DialogFooter>

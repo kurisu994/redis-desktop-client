@@ -88,30 +88,29 @@ export function ExportDialog({
         <DialogHeader>
           <DialogTitle>{t("dataExport.title")}</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label>{t("dataExport.pattern")}</Label>
+        <div className="space-y-3 py-1">
+          <div className="space-y-1.5">
+            <Label className="text-[13px]">{t("dataExport.pattern")}</Label>
             <Input
-              className="h-8 text-sm"
               placeholder="*"
               value={pattern}
               onChange={(e) => setPattern(e.target.value)}
             />
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground tabular-nums">
             {t("dataExport.matchCount", { count: matchingKeys.length })}
           </p>
           {exporting && <Progress value={undefined} className="h-1" />}
         </div>
-        <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>
+        <DialogFooter className="pt-1">
+          <Button variant="outline" onClick={onClose}>
             {t("actions.cancel")}
           </Button>
           <Button
             onClick={handleExport}
             disabled={exporting || matchingKeys.length === 0}
           >
-            {exporting && <Loader2 className="animate-spin" size={14} />}
+            {exporting && <Loader2 className="size-3.5 animate-spin" />}
             {t("actions.export")}
           </Button>
         </DialogFooter>

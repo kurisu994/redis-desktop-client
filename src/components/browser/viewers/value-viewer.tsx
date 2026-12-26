@@ -43,7 +43,7 @@ export function ValueViewer({
   const totalCount = keyInfo.length;
   if (keyInfo.key_type === "none" || keyInfo.ttl === -2) {
     return (
-      <div className="flex-1 flex items-center justify-center text-muted-foreground">
+      <div className="flex-1 flex items-center justify-center text-[13px] text-muted-foreground">
         {t("valueEditor.keyExpired")}
       </div>
     );
@@ -102,7 +102,7 @@ export function ValueViewer({
       return <JsonViewer keyName={keyName} onValueChanged={onValueChanged} />;
     default:
       return (
-        <div className="flex-1 flex items-center justify-center text-muted-foreground">
+        <div className="flex-1 flex items-center justify-center text-[13px] text-muted-foreground">
           {t("valueViewer.unsupportedType", { type: keyInfo.key_type })}
         </div>
       );

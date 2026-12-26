@@ -3,27 +3,50 @@
 import { useTranslation } from "react-i18next";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 import type { KeyInfo } from "@/stores/browser-store";
 import { useBrowserStore } from "@/stores/browser-store";
 import { deleteKeys, setKeyTtl, copyKey, renameKey } from "@/lib/tauri-api";
-import { Clock, Trash2, MoreVertical, Copy, Pencil, Star } from "lucide-react";
+import {
+  Clock,
+  Trash2,
+  MoreVertical,
+  Copy,
+  Pencil,
+  Star,
+  Loader2,
+} from "lucide-react";
 import { TtlDialog } from "./ttl-dialog";
 import { ConfirmDangerDialog } from "@/components/confirm-danger-dialog";
 import { toast } from "sonner";
 
-/** 类型标签配色 */
+/** 类型标签语义配色（适配亮暗双主题） */
 const TYPE_BADGE: Record<string, string> = {
-  string: "text-green-400 bg-green-500/10",
-  hash: "text-blue-400 bg-blue-500/10",
-  list: "text-orange-400 bg-orange-500/10",
-  set: "text-purple-400 bg-purple-500/10",
-  zset: "text-red-400 bg-red-500/10",
-  stream: "text-cyan-400 bg-cyan-500/10",
-  rejson: "text-amber-400 bg-amber-500/10",
+  string: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10",
+  hash: "text-blue-600 dark:text-blue-400 bg-blue-500/10",
+  list: "text-orange-600 dark:text-orange-400 bg-orange-500/10",
+  set: "text-purple-600 dark:text-purple-400 bg-purple-500/10",
+  zset: "text-red-600 dark:text-red-400 bg-red-500/10",
+  stream: "text-cyan-600 dark:text-cyan-400 bg-cyan-500/10",
+  rejson: "text-amber-600 dark:text-amber-400 bg-amber-500/10",
 };
 
 const TYPE_DOT: Record<string, string> = {
-  string: "bg-green-500",
+  string: "bg-emerald-500",
   hash: "bg-blue-500",
   list: "bg-orange-500",
   set: "bg-purple-500",
@@ -56,7 +79,9 @@ export function KeyDetail({
   const toggleFavorite = useBrowserStore((s) => s.toggleFavorite);
   const isFavorite = favorites.has(keyName);
   const [showTtl, setShowTtl] = useState(false);
-  const [showMore, setShowMore] = useState(false);
+  const [showCopyDialog, setShowCopyDialog] = useState(false);
+  const [copyDestKey, setCopyDestKey] = useState("");
+  const [copying, setCopying] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -121,13 +146,27 @@ export function KeyDetail({
     onDeleted(keyName, deletedCount);
   };
 
-  /** 复制 Key */
-  const handleCopy = async () => {
+  /** 打开复制 Key 对话框 */
+  const handleOpenCopyDialog = () => {
+    setCopyDestKey(`${keyName}:copy`);
+    setShowCopyDialog(true);
+  };
+
+  /** 确认复制 Key */
+  const handleConfirmCopy = async () => {
     if (!connectionId) return;
-    const dst = prompt(t("keyDetail.destinationKey"), `${keyName}:copy`);
+    const dst = copyDestKey.trim();
     if (!dst) return;
-    await copyKey(connectionId, selectedDb, keyName, dst);
-    onCopied(dst, keyInfo.key_type);
+    setCopying(true);
+    try {
+      await copyKey(connectionId, selectedDb, keyName, dst);
+      setShowCopyDialog(false);
+      onCopied(dst, keyInfo.key_type);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCopying(false);
+    }
   };
 
   /** 请求重命名：弹出覆盖确认（Redis RENAME 会覆盖已存在目标键） */
@@ -167,17 +206,20 @@ export function KeyDetail({
 
   return (
     <>
-      <div className="p-5 border-b border-border">
+      <div className="px-4 py-3 border-b border-border/70">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             {/* Key 名称 */}
             {renaming ? (
               <div className="flex items-center gap-2">
-                <input
-                  className="text-xl font-mono bg-transparent border-b border-primary outline-none flex-1"
+                <Input
+                  className="text-[15px] font-semibold font-mono tracking-tight h-7 flex-1"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleRenameRequest()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleRenameRequest();
+                    if (e.key === "Escape") setRenaming(false);
+                  }}
                   autoFocus
                 />
                 <Button size="sm" onClick={handleRenameRequest}>
@@ -185,45 +227,45 @@ export function KeyDetail({
                 </Button>
                 <Button
                   size="sm"
-                  variant="ghost"
+                  variant="outline"
                   onClick={() => setRenaming(false)}
                 >
                   {t("actions.cancel")}
                 </Button>
               </div>
             ) : (
-              <h2 className="text-xl font-mono font-medium break-all tracking-tight">
+              <h2 className="text-[15px] font-semibold font-mono tracking-tight break-all">
                 {keyName}
               </h2>
             )}
 
             {/* 元信息标签 */}
-            <div className="flex items-center gap-5 mt-3 text-sm font-mono flex-wrap">
+            <div className="flex items-center gap-3 mt-2 text-xs tabular-nums flex-wrap">
               {/* 类型 */}
               <span
-                className={`flex items-center gap-1.5 px-2 py-0.5 rounded ${
+                className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[5px] font-mono text-[11px] font-medium ${
                   TYPE_BADGE[keyInfo.key_type] ||
                   "text-muted-foreground bg-muted"
                 }`}
               >
                 <span
-                  className={`w-2 h-2 rounded-full ${TYPE_DOT[keyInfo.key_type] || "bg-muted-foreground"}`}
+                  className={`w-1.5 h-1.5 rounded-full ${TYPE_DOT[keyInfo.key_type] || "bg-muted-foreground"}`}
                 />
                 {keyInfo.key_type.toUpperCase()}
               </span>
 
               {/* 大小 */}
-              <span className="text-muted-foreground">
+              <span className="text-muted-foreground font-mono">
                 {t("keyDetail.size")}: {formatSize(keyInfo.size)}
               </span>
 
               {/* 长度 */}
-              <span className="text-muted-foreground">
+              <span className="text-muted-foreground font-mono">
                 {t("keyDetail.length")}: {keyInfo.length}
               </span>
 
               {/* 编码 */}
-              <span className="text-muted-foreground">
+              <span className="text-muted-foreground font-mono">
                 {t("keyDetail.encoding")}: {keyInfo.encoding}
               </span>
             </div>
@@ -240,70 +282,63 @@ export function KeyDetail({
                   ? t("keyDetail.removeFavorite")
                   : t("keyDetail.addFavorite")
               }
-              className="h-8 w-8"
+              aria-label={
+                isFavorite
+                  ? t("keyDetail.removeFavorite")
+                  : t("keyDetail.addFavorite")
+              }
+              className="h-7 w-7"
             >
               <Star
-                className={`w-4 h-4 ${isFavorite ? "fill-yellow-500 text-yellow-500" : ""}`}
+                className={`w-3.5 h-3.5 ${isFavorite ? "fill-amber-500 text-amber-500" : ""}`}
               />
             </Button>
             <Button
-              size="sm"
               variant="outline"
               onClick={() => setShowTtl(true)}
+              className="h-7 px-2.5 text-xs tabular-nums"
             >
               <Clock className="w-3.5 h-3.5" />
               <span
                 className={
-                  remainingTtl >= 0 ? "text-amber-500 font-semibold" : ""
+                  remainingTtl >= 0
+                    ? "text-amber-600 dark:text-amber-400 font-semibold tabular-nums"
+                    : "tabular-nums"
                 }
               >
                 {formatTtl(remainingTtl)}
               </span>
             </Button>
             <Button
-              size="sm"
               variant="outline"
-              className="text-destructive hover:text-destructive"
+              className="h-7 px-2.5 text-xs text-destructive hover:text-destructive"
               onClick={handleDelete}
             >
               <Trash2 className="w-3.5 h-3.5" />
               {t("actions.delete")}
             </Button>
-            <div className="relative">
-              <Button
-                size="icon"
-                variant="outline"
-                onClick={() => setShowMore(!showMore)}
-                className="h-8 w-8"
-              >
-                <MoreVertical className="w-4 h-4" />
-              </Button>
-              {showMore && (
-                <div className="absolute right-0 top-full mt-1 z-50 min-w-[140px] bg-card border border-border rounded-lg shadow-lg py-1">
-                  <button
-                    className="w-full text-left px-3 py-1.5 text-sm hover:bg-accent flex items-center gap-2"
-                    onClick={() => {
-                      setShowMore(false);
-                      setNewName(keyName);
-                      setRenaming(true);
-                    }}
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                    {t("keyDetail.renameKey")}
-                  </button>
-                  <button
-                    className="w-full text-left px-3 py-1.5 text-sm hover:bg-accent flex items-center gap-2"
-                    onClick={() => {
-                      setShowMore(false);
-                      handleCopy();
-                    }}
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    {t("keyDetail.copyKey")}
-                  </button>
-                </div>
-              )}
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="outline" className="h-7 w-7">
+                  <MoreVertical className="w-3.5 h-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[140px]">
+                <DropdownMenuItem
+                  onSelect={() => {
+                    setNewName(keyName);
+                    setRenaming(true);
+                  }}
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  {t("keyDetail.renameKey")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={handleOpenCopyDialog}>
+                  <Copy className="w-3.5 h-3.5" />
+                  {t("keyDetail.copyKey")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </div>
@@ -324,21 +359,58 @@ export function KeyDetail({
         />
       )}
 
+      {/* 复制 Key 对话框 */}
+      <Dialog
+        open={showCopyDialog}
+        onOpenChange={(open) => !open && !copying && setShowCopyDialog(false)}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t("keyDetail.copyKey")}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            <div className="space-y-1.5">
+              <Label className="text-[13px]">
+                {t("keyDetail.destinationKey")}
+              </Label>
+              <Input
+                value={copyDestKey}
+                onChange={(e) => setCopyDestKey(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && copyDestKey.trim() && !copying) {
+                    handleConfirmCopy();
+                  }
+                }}
+                autoFocus
+              />
+            </div>
+          </div>
+          <DialogFooter className="pt-1">
+            <Button
+              variant="outline"
+              onClick={() => setShowCopyDialog(false)}
+              disabled={copying}
+            >
+              {t("actions.cancel")}
+            </Button>
+            <Button
+              onClick={handleConfirmCopy}
+              disabled={copying || !copyDestKey.trim()}
+            >
+              {copying && <Loader2 className="size-3.5 animate-spin" />}
+              {t("actions.confirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* 删除确认对话框 */}
       <ConfirmDangerDialog
         isOpen={showDeleteConfirm}
         onClose={() => setShowDeleteConfirm(false)}
         onConfirm={handleConfirmDelete}
         title={t("keyDetail.deleteConfirmTitle")}
-        message={
-          <span className="text-sm text-muted-foreground">
-            确定要删除键{" "}
-            <code className="bg-muted px-1 py-0.5 rounded text-primary font-mono text-xs">
-              {keyName}
-            </code>{" "}
-            吗？
-          </span>
-        }
+        message={t("keyDetail.deleteConfirm", { key: keyName })}
       />
 
       {/* RENAME 覆盖确认：目标键若已存在会被 Redis 直接覆盖 */}
@@ -350,11 +422,9 @@ export function KeyDetail({
         }}
         onConfirm={handleConfirmRename}
         title={t("keyDetail.renameOverwriteTitle")}
-        message={
-          <span className="text-sm text-muted-foreground">
-            {t("keyDetail.renameOverwriteMessage", { key: pendingRenameName })}
-          </span>
-        }
+        message={t("keyDetail.renameOverwriteMessage", {
+          key: pendingRenameName,
+        })}
       />
     </>
   );

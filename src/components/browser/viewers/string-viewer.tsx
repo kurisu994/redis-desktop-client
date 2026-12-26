@@ -11,7 +11,20 @@ import {
   setStringValue,
 } from "@/lib/tauri-api";
 import { Button } from "@/components/ui/button";
-import { Save, AlertTriangle, Download, ChevronDown } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import {
+  Save,
+  AlertTriangle,
+  Download,
+  ChevronDown,
+  Check,
+} from "lucide-react";
 import { JsonHighlightEditor } from "./json-highlight-editor";
 import { JsonValidationError } from "./json-validation-error";
 import {
@@ -151,8 +164,6 @@ export function StringViewer({
   const [isLargePreview, setIsLargePreview] = useState(false);
   /** 完整加载中 */
   const [loadingFull, setLoadingFull] = useState(false);
-  /** "更多格式" 下拉菜单 */
-  const [showMoreFormats, setShowMoreFormats] = useState(false);
   /** 主文本编辑区引用，用于 JSON 错误定位 */
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -299,14 +310,14 @@ export function StringViewer({
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* 大值预览提示 */}
       {isLargePreview && (
-        <div className="flex items-center gap-3 px-4 py-2 bg-yellow-500/10 border-b border-yellow-500/20 text-sm">
-          <AlertTriangle className="w-4 h-4 text-yellow-500 shrink-0" />
-          <span className="text-yellow-600 dark:text-yellow-400">
+        <div className="flex items-center gap-2.5 px-4 py-1.5 bg-amber-500/10 border-b border-amber-500/20 text-xs">
+          <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+          <span className="text-amber-700 dark:text-amber-400">
             {t("valueEditor.largeValueHint", {
               size: formatSize(LARGE_VALUE_THRESHOLD),
             })}
           </span>
-          <span className="text-muted-foreground text-xs">
+          <span className="text-muted-foreground text-xs tabular-nums">
             ({formatSize(keyInfo.length)})
           </span>
           <div className="flex-1" />
@@ -325,77 +336,68 @@ export function StringViewer({
       )}
 
       {/* 格式切换栏 */}
-      <div className="flex items-center gap-1 px-4 py-1.5 border-b border-border text-xs font-medium">
+      <div className="flex items-center gap-2 px-4 py-1.5 border-b border-border/70 text-xs font-medium">
         {!isLargePreview && (
           <>
-            {/* 常用格式按钮 */}
-            {PRIMARY_FORMATS.map((f) => (
-              <button
-                key={f}
-                type="button"
-                className={`px-2 py-0.5 rounded transition-colors ${
-                  format === f
-                    ? "text-primary bg-primary/10"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                }`}
-                onClick={() => setFormat(f)}
-              >
-                {FORMAT_LABELS[f]}
-              </button>
-            ))}
-
-            {/* 分隔符 */}
-            <span className="text-border mx-1">|</span>
-
-            {/* 更多格式下拉 */}
-            <div className="relative">
-              <button
-                type="button"
-                className={`inline-flex items-center px-2 py-0.5 rounded transition-colors ${
-                  MORE_FORMATS.includes(format)
-                    ? "text-primary bg-primary/10"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                }`}
-                onClick={() => setShowMoreFormats(!showMoreFormats)}
-              >
-                {MORE_FORMATS.includes(format)
-                  ? FORMAT_LABELS[format]
-                  : t("valueEditor.moreFormats")}
-                <ChevronDown className="ml-1 h-3 w-3" />
-              </button>
-              {showMoreFormats && (
-                <>
-                  {/* 点击外部关闭 */}
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setShowMoreFormats(false)}
-                  />
-                  <div className="absolute left-0 top-full mt-1 z-50 min-w-[140px] bg-card border border-border rounded-lg shadow-lg py-1">
-                    {MORE_FORMATS.map((f) => (
-                      <button
-                        key={f}
-                        className={`w-full text-left px-3 py-1.5 text-xs hover:bg-accent flex items-center gap-2 ${
-                          format === f ? "text-primary font-medium" : ""
-                        }`}
-                        onClick={() => {
-                          setFormat(f);
-                          setShowMoreFormats(false);
-                        }}
-                      >
-                        {FORMAT_LABELS[f]}
-                        {format === f && <span className="ml-auto">✓</span>}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
+            {/* 常用格式（macOS Segmented Pill） */}
+            <div className="inline-flex items-center rounded-[6px] bg-black/[0.06] dark:bg-white/[0.08] p-[2px]">
+              {PRIMARY_FORMATS.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className={cn(
+                    "px-2 py-0.5 rounded-[4px] text-xs transition-all",
+                    format === f
+                      ? "bg-background dark:bg-white/[0.16] text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                  onClick={() => setFormat(f)}
+                >
+                  {FORMAT_LABELS[f]}
+                </button>
+              ))}
             </div>
-            {format === "json" && (
-              <>
-                <span className="text-border mx-1">|</span>
+
+            {/* 更多格式下拉菜单 */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="px-2 py-0.5 rounded text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                  className={cn(
+                    "inline-flex items-center gap-1 h-6 px-2 rounded-[5px] text-xs transition-colors",
+                    MORE_FORMATS.includes(format)
+                      ? "bg-primary/12 text-primary font-medium"
+                      : "text-muted-foreground hover:text-foreground hover:bg-accent/70",
+                  )}
+                >
+                  {MORE_FORMATS.includes(format)
+                    ? FORMAT_LABELS[format]
+                    : t("valueEditor.moreFormats")}
+                  <ChevronDown className="h-3 w-3" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="min-w-[140px]">
+                {MORE_FORMATS.map((f) => (
+                  <DropdownMenuItem
+                    key={f}
+                    onSelect={() => setFormat(f)}
+                    className={cn(format === f && "font-medium")}
+                  >
+                    <span>{FORMAT_LABELS[f]}</span>
+                    {format === f && (
+                      <Check className="ml-auto size-3.5 text-primary group-focus/menu-item:text-primary-foreground" />
+                    )}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {format === "json" && (
+              <>
+                <span className="h-3.5 w-px bg-border/80" />
+                <button
+                  type="button"
+                  className="h-6 px-2 rounded-[5px] text-xs text-muted-foreground hover:text-foreground hover:bg-accent/70 transition-colors"
                   onClick={handleFormatJson}
                 >
                   {t("valueEditor.formatJson")}
@@ -423,9 +425,9 @@ export function StringViewer({
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Hex 截断提示 */}
         {isHex && hexResult.truncated && (
-          <div className="flex items-center gap-2 px-4 py-1.5 bg-yellow-500/10 border-b border-yellow-500/20 text-xs">
-            <AlertTriangle className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
-            <span className="text-yellow-600 dark:text-yellow-400">
+          <div className="flex items-center gap-2 px-4 py-1.5 bg-amber-500/10 border-b border-amber-500/20 text-xs tabular-nums">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+            <span className="text-amber-700 dark:text-amber-400">
               {t("valueEditor.hexTruncated", {
                 size: formatSize(HEX_MAX_BYTES),
               })}

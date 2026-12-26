@@ -86,7 +86,7 @@ export function ListViewer({
       <TableView
         headers={[t("valueEditor.index"), t("valueEditor.value"), ""]}
         rows={items.map((item, i) => [
-          <span key="i" className="text-primary font-medium">
+          <span key="i" className="text-primary font-medium tabular-nums">
             {indexOffset + i}
           </span>,
           <TruncatedValue key="v" value={item} expanded={expandedRow === i} />,

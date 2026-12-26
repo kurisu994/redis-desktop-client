@@ -9,26 +9,19 @@ import {
 } from "react";
 import type { KeyEntry } from "@/stores/browser-store";
 import { useBrowserStore } from "@/stores/browser-store";
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
 import { ChevronRight, ChevronDown, Folder, Star, Loader2 } from "lucide-react";
 
-/** Key 类型对应的颜色 */
+/** Key 类型对应的纯净 Apple 语义色 */
 const TYPE_COLORS: Record<string, string> = {
-  string: "bg-green-500",
+  string: "bg-emerald-500",
   hash: "bg-blue-500",
   list: "bg-orange-500",
   set: "bg-purple-500",
   zset: "bg-red-500",
   stream: "bg-cyan-500",
-};
-
-/** 选中态圆点发光效果 */
-const TYPE_GLOW: Record<string, string> = {
-  string: "shadow-[0_0_8px_rgba(34,197,94,0.5)]",
-  hash: "shadow-[0_0_8px_rgba(59,130,246,0.5)]",
-  list: "shadow-[0_0_8px_rgba(249,115,22,0.5)]",
-  set: "shadow-[0_0_8px_rgba(168,85,247,0.5)]",
-  zset: "shadow-[0_0_8px_rgba(239,68,68,0.5)]",
-  stream: "shadow-[0_0_8px_rgba(6,182,212,0.5)]",
+  rejson: "bg-amber-500",
 };
 
 interface TreeNode {
@@ -67,6 +60,7 @@ export const KeyTree = forwardRef<KeyTreeHandle, KeyTreeProps>(function KeyTree(
   const leafRefs = useRef(new Map<string, HTMLDivElement>());
   const { checkedKeys, toggleCheckedKey, favorites, toggleFavorite } =
     useBrowserStore();
+  const hasCheckedKeys = checkedKeys.size > 0;
   /** 当前选中 Key 的父级目录路径，用于只高亮命中的目录链 */
   const selectedParentPaths = useMemo(
     () => new Set(selectedKey ? getParentPaths(selectedKey) : []),
@@ -160,12 +154,13 @@ export const KeyTree = forwardRef<KeyTreeHandle, KeyTreeProps>(function KeyTree(
     return (
       <div key={node.fullPath}>
         <button
-          className={`flex items-center gap-2 w-full py-1.5 px-2 rounded-md cursor-pointer text-sm transition-colors ${
+          type="button"
+          className={cn(
+            "flex items-center gap-1.5 w-full rounded-[6px] py-1 px-2 text-[12.5px] cursor-pointer transition-colors",
             isSelectedParent
-              ? "bg-primary/[0.06] text-primary hover:bg-primary/[0.1]"
-              : "hover:bg-white/5"
-          }`}
-          style={{ paddingLeft: "8px" }}
+              ? "bg-primary/[0.08] text-primary hover:bg-primary/[0.12]"
+              : "hover:bg-accent/70 text-foreground/85",
+          )}
           onClick={() => toggleFolder(node.fullPath)}
         >
           {isExpanded ? (
@@ -174,21 +169,26 @@ export const KeyTree = forwardRef<KeyTreeHandle, KeyTreeProps>(function KeyTree(
             <ChevronRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
           )}
           <Folder
-            className={`w-4 h-4 shrink-0 ${
-              isSelectedParent ? "text-primary/80" : "text-yellow-500/80"
-            }`}
+            className={cn(
+              "w-3.5 h-3.5 shrink-0",
+              isSelectedParent ? "text-primary/80" : "text-amber-500/85",
+            )}
           />
           <span
-            className={`truncate ${
-              isSelectedParent ? "text-primary" : "text-foreground/80"
-            }`}
+            className={cn(
+              "truncate",
+              isSelectedParent
+                ? "text-primary font-medium"
+                : "text-foreground/85",
+            )}
           >
             {node.name}
           </span>
           <span
-            className={`text-xs ml-auto shrink-0 ${
-              isSelectedParent ? "text-primary/60" : "text-muted-foreground"
-            }`}
+            className={cn(
+              "tabular-nums text-[11px] ml-auto shrink-0",
+              isSelectedParent ? "text-primary/70" : "text-muted-foreground",
+            )}
           >
             {childCount}
           </span>
@@ -196,10 +196,10 @@ export const KeyTree = forwardRef<KeyTreeHandle, KeyTreeProps>(function KeyTree(
 
         {isExpanded && (
           <div
-            className={`border-l pl-0.5 ${
-              isSelectedParent ? "border-primary/30" : "border-border/50"
-            }`}
-            style={{ marginLeft: "10px" }}
+            className={cn(
+              "ml-3 border-l pl-1",
+              isSelectedParent ? "border-primary/30" : "border-border/60",
+            )}
           >
             {/* 子文件夹 */}
             {Array.from(node.children.values())
@@ -233,47 +233,56 @@ export const KeyTree = forwardRef<KeyTreeHandle, KeyTreeProps>(function KeyTree(
             leafRefs.current.delete(entry.key);
           }
         }}
-        className={`flex items-center gap-1 w-full py-1.5 px-2 rounded-md cursor-pointer text-sm transition-colors group ${
+        className={cn(
+          "flex items-center gap-1.5 w-full rounded-[6px] py-1 px-2 text-[12.5px] cursor-pointer transition-colors group",
           isSelected
-            ? "bg-primary/15 text-primary"
-            : "hover:bg-white/5 text-foreground/70"
-        }`}
-        style={{ paddingLeft: "30px" }}
+            ? "bg-primary/14 text-primary font-medium"
+            : "hover:bg-accent/70 text-foreground/85",
+        )}
       >
-        {/* 多选 Checkbox */}
-        <input
-          type="checkbox"
+        {/* 多选复选框：默认隐藏，悬停或已有勾选项时显现 */}
+        <Checkbox
           checked={isChecked}
-          onChange={(e) => {
-            e.stopPropagation();
-            toggleCheckedKey(entry.key);
-          }}
-          className="w-3.5 h-3.5 shrink-0 accent-primary cursor-pointer"
+          onCheckedChange={() => toggleCheckedKey(entry.key)}
+          onClick={(e) => e.stopPropagation()}
+          aria-label={entry.key}
+          className={cn(
+            "size-3.5 rounded-[4px] shrink-0 transition-opacity",
+            isChecked || hasCheckedKeys
+              ? "opacity-100"
+              : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+          )}
         />
         <button
-          className="flex items-center gap-2 flex-1 min-w-0"
+          type="button"
+          className="flex items-center gap-2 flex-1 min-w-0 cursor-pointer"
           onClick={() => onSelectKey(entry.key)}
         >
           <span
-            className={`w-2 h-2 rounded-full shrink-0 ${
-              TYPE_COLORS[entry.key_type] || "bg-muted-foreground"
-            } ${isSelected ? TYPE_GLOW[entry.key_type] || "" : ""}`}
+            className={cn(
+              "w-2 h-2 rounded-full shrink-0",
+              TYPE_COLORS[entry.key_type] || "bg-muted-foreground",
+            )}
           />
-          <span className="truncate font-mono text-xs">{displayName}</span>
+          <span className="truncate font-mono text-[12.5px] text-left">
+            {displayName}
+          </span>
         </button>
         {/* 收藏按钮 */}
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             toggleFavorite(entry.key);
           }}
-          className={`shrink-0 p-0.5 transition-opacity ${
+          className={cn(
+            "shrink-0 p-0.5 rounded-[4px] transition-opacity",
             isFavorite
-              ? "text-yellow-500 opacity-100"
-              : "text-muted-foreground opacity-0 group-hover:opacity-60 hover:!opacity-100"
-          }`}
+              ? "text-amber-500 opacity-100"
+              : "text-muted-foreground opacity-0 group-hover:opacity-60 hover:!opacity-100",
+          )}
         >
-          <Star className={`w-3 h-3 ${isFavorite ? "fill-yellow-500" : ""}`} />
+          <Star className={cn("w-3 h-3", isFavorite && "fill-amber-500")} />
         </button>
       </div>
     );
@@ -289,7 +298,7 @@ export const KeyTree = forwardRef<KeyTreeHandle, KeyTreeProps>(function KeyTree(
   }
 
   return (
-    <div className="relative p-2 text-sm font-mono tracking-tight select-none">
+    <div className="relative p-1.5 text-[12.5px] font-mono tracking-tight select-none">
       {/* 根级文件夹 */}
       {Array.from(tree.children.values())
         .sort((a, b) => a.name.localeCompare(b.name))

@@ -2,7 +2,6 @@
 
 import {
   useMemo,
-  useState,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -10,6 +9,12 @@ import {
 import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { JsonHighlightEditor } from "./json-highlight-editor";
 import { JsonValidationError } from "./json-validation-error";
@@ -154,7 +159,6 @@ export function ValueFormatEditor({
   readOnly = false,
 }: ValueFormatEditorProps) {
   const { t } = useTranslation();
-  const [showMoreFormats, setShowMoreFormats] = useState(false);
   const isHex = format === "hex";
   const jsonValidation = useMemo(
     () => (format === "json" && value.trim() ? validateJson(value) : null),
@@ -187,80 +191,73 @@ export function ValueFormatEditor({
   };
 
   return (
-    <div className={cn("space-y-2", className)}>
+    <div className={cn("space-y-1.5", className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {label ? (
-          <div className="text-sm font-medium leading-none">{label}</div>
+          <div className="text-[13px] font-medium leading-none">{label}</div>
         ) : (
           <div />
         )}
-        <div className="flex flex-wrap items-center justify-end gap-1 text-xs font-medium">
-          {VALUE_EDITOR_PRIMARY_FORMATS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={cn(
-                "px-2 py-0.5 rounded transition-colors",
-                format === item
-                  ? "text-primary bg-primary/10"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
-              )}
-              onClick={() => onFormatChange(item)}
-            >
-              {VALUE_EDITOR_FORMAT_LABELS[item]}
-            </button>
-          ))}
-          <span className="text-border mx-0.5">|</span>
-          <div className="relative">
-            <button
-              type="button"
-              className={cn(
-                "inline-flex items-center px-2 py-0.5 rounded transition-colors",
-                VALUE_EDITOR_MORE_FORMATS.includes(format)
-                  ? "text-primary bg-primary/10"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
-              )}
-              onClick={() => setShowMoreFormats((open) => !open)}
-            >
-              {VALUE_EDITOR_MORE_FORMATS.includes(format)
-                ? VALUE_EDITOR_FORMAT_LABELS[format]
-                : t("valueEditor.moreFormats")}
-              <ChevronDown className="ml-1 h-3 w-3" />
-            </button>
-            {showMoreFormats && (
-              <>
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setShowMoreFormats(false)}
-                />
-                <div className="absolute right-0 top-full mt-1 z-50 min-w-[140px] rounded-lg border border-border bg-card py-1 shadow-lg">
-                  {VALUE_EDITOR_MORE_FORMATS.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      className={cn(
-                        "flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-accent",
-                        format === item ? "text-primary font-medium" : "",
-                      )}
-                      onClick={() => {
-                        onFormatChange(item);
-                        setShowMoreFormats(false);
-                      }}
-                    >
-                      {VALUE_EDITOR_FORMAT_LABELS[item]}
-                      {format === item && <Check className="ml-auto h-3 w-3" />}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
+        <div className="flex flex-wrap items-center justify-end gap-1.5 text-xs font-medium">
+          {/* 常用格式（macOS Segmented Pill） */}
+          <div className="inline-flex items-center rounded-[6px] bg-black/[0.06] dark:bg-white/[0.08] p-[2px]">
+            {VALUE_EDITOR_PRIMARY_FORMATS.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={cn(
+                  "px-2 py-0.5 rounded-[4px] text-xs transition-all",
+                  format === item
+                    ? "bg-background dark:bg-white/[0.16] text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+                onClick={() => onFormatChange(item)}
+              >
+                {VALUE_EDITOR_FORMAT_LABELS[item]}
+              </button>
+            ))}
           </div>
-          {format === "json" && (
-            <>
-              <span className="text-border mx-0.5">|</span>
+
+          {/* 更多格式下拉菜单 */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="px-2 py-0.5 rounded text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                className={cn(
+                  "inline-flex items-center gap-1 h-6 px-2 rounded-[5px] text-xs transition-colors",
+                  VALUE_EDITOR_MORE_FORMATS.includes(format)
+                    ? "bg-primary/12 text-primary font-medium"
+                    : "text-muted-foreground hover:text-foreground hover:bg-accent/70",
+                )}
+              >
+                {VALUE_EDITOR_MORE_FORMATS.includes(format)
+                  ? VALUE_EDITOR_FORMAT_LABELS[format]
+                  : t("valueEditor.moreFormats")}
+                <ChevronDown className="h-3 w-3" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-[140px]">
+              {VALUE_EDITOR_MORE_FORMATS.map((item) => (
+                <DropdownMenuItem
+                  key={item}
+                  onSelect={() => onFormatChange(item)}
+                  className={cn(format === item && "font-medium")}
+                >
+                  <span>{VALUE_EDITOR_FORMAT_LABELS[item]}</span>
+                  {format === item && (
+                    <Check className="ml-auto size-3.5 text-primary group-focus/menu-item:text-primary-foreground" />
+                  )}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {format === "json" && (
+            <>
+              <span className="h-3.5 w-px bg-border/80" />
+              <button
+                type="button"
+                className="h-6 px-2 rounded-[5px] text-xs text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
                 onClick={handleFormatJson}
               >
                 {t("valueEditor.formatJson")}
@@ -272,16 +269,16 @@ export function ValueFormatEditor({
 
       <div
         className={cn(
-          "overflow-hidden rounded-md border border-border",
+          "overflow-hidden rounded-[6px] border border-border/80",
           heightClassName,
         )}
       >
         {isHex ? (
           <div className="flex h-full flex-col">
             {hexResult.truncated && (
-              <div className="flex items-center gap-2 border-b border-yellow-500/20 bg-yellow-500/10 px-3 py-1.5 text-xs">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-yellow-500" />
-                <span className="text-yellow-600 dark:text-yellow-400">
+              <div className="flex items-center gap-2 border-b border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-xs tabular-nums">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                <span className="text-amber-700 dark:text-amber-400">
                   {t("valueEditor.hexTruncated", {
                     size: formatSize(HEX_MAX_BYTES),
                   })}

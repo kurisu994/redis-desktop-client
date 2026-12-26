@@ -61,41 +61,40 @@ export function TtlDialog({
         <DialogHeader>
           <DialogTitle>{t("keyDetail.setTtl")}</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4 py-2">
-          <p className="text-sm text-muted-foreground">
+        <div className="space-y-3 py-1">
+          <p className="text-[13px] text-muted-foreground tabular-nums">
             {currentTtl < 0
               ? t("keyDetail.ttlNone")
               : t("keyDetail.ttlSeconds", { seconds: currentTtl })}
           </p>
-          <div className="space-y-2">
-            <Label>{t("keyDetail.ttlValue")}</Label>
+          <div className="space-y-1.5">
+            <Label className="text-[13px]">{t("keyDetail.ttlValue")}</Label>
             <Input
               type="number"
+              className="tabular-nums"
               value={ttlValue}
               onChange={(e) => setTtlValue(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !saving) handleSave();
+              }}
               placeholder="-1"
               autoFocus
             />
           </div>
         </div>
-        <DialogFooter>
+        <DialogFooter className="pt-1">
           {currentTtl > 0 && (
-            <Button
-              variant="secondary"
-              className="bg-yellow-600 hover:bg-yellow-700 text-white"
-              onClick={handlePersist}
-              disabled={saving}
-            >
-              {saving && <Loader2 className="animate-spin" size={14} />}
+            <Button variant="outline" onClick={handlePersist} disabled={saving}>
+              {saving && <Loader2 className="size-3.5 animate-spin" />}
               {t("keyDetail.persist")}
             </Button>
           )}
           <div className="flex-1" />
-          <Button variant="ghost" onClick={onClose}>
+          <Button variant="outline" onClick={onClose}>
             {t("actions.cancel")}
           </Button>
           <Button onClick={handleSave} disabled={saving}>
-            {saving && <Loader2 className="animate-spin" size={14} />}
+            {saving && <Loader2 className="size-3.5 animate-spin" />}
             {t("actions.save")}
           </Button>
         </DialogFooter>

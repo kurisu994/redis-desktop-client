@@ -8,6 +8,13 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@/components/ui/tooltip";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 
 /** 双击检测延迟（ms） */
 const DOUBLE_CLICK_DELAY = 250;
@@ -84,34 +91,34 @@ export function TableView({
 
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
-      <div className="flex-1 overflow-auto p-5 pb-0">
-        <div className="rounded-lg border border-border overflow-hidden">
-          <table className="w-full text-sm text-left table-fixed">
-            <thead className="text-xs uppercase font-medium tracking-wider bg-muted/50 text-muted-foreground sticky top-0">
+      <div className="flex-1 overflow-auto p-4 pb-3">
+        <div className="rounded-[8px] border border-border/70 overflow-hidden">
+          <table className="w-full text-xs text-left table-fixed">
+            <thead className="text-xs font-medium text-muted-foreground bg-muted/65 backdrop-blur-md sticky top-0 z-10">
               <tr>
                 {headers.map((h, i) => (
                   <th
                     key={i}
-                    className={`px-4 py-3 border-b border-border ${widths[i] || ""}`}
+                    className={`px-3 py-2 border-b border-border/70 font-medium ${widths[i] || ""}`}
                   >
                     {h}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="font-mono text-[13px]">
+            <tbody className="font-mono text-xs">
               {rows.map((cells, rowIdx) => (
                 <tr
                   key={rowIdx}
-                  className={`border-b border-border/50 hover:bg-muted/30 group cursor-pointer ${
-                    expandedRow === rowIdx ? "bg-muted/20" : ""
+                  className={`border-b border-border/50 last:border-b-0 even:bg-muted/15 hover:bg-accent/60 group cursor-pointer transition-colors ${
+                    expandedRow === rowIdx ? "bg-primary/[0.06]" : ""
                   }`}
                   onClick={() => handleClick(rowIdx)}
                 >
                   {cells.map((cell, cellIdx) => (
                     <td
                       key={cellIdx}
-                      className={`px-4 py-2.5 ${
+                      className={`px-3 py-1.5 text-xs ${
                         expandedRow !== rowIdx ? "overflow-hidden" : ""
                       }`}
                     >
@@ -123,22 +130,23 @@ export function TableView({
             </tbody>
           </table>
           {/* 添加按钮在表格内部底部 */}
-          <div className="px-4 py-2.5 border-t border-border/50">
+          <div className="px-3 py-1.5 border-t border-border/60 bg-muted/20">
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onAdd();
               }}
-              className="text-xs text-primary hover:text-primary/80 flex items-center gap-1.5 font-medium px-1 py-1 rounded hover:bg-primary/10 transition-colors"
+              className="text-xs text-primary hover:text-primary/80 inline-flex items-center gap-1 font-medium px-1.5 py-0.5 rounded-[5px] hover:bg-primary/10 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" /> {addLabel}
             </button>
           </div>
         </div>
       </div>
-      {/* 分页控件 */}
+      {/* 分页控件（macOS Status Bar） */}
       {hasPagination && totalCount > 0 && (
-        <div className="flex items-center justify-between gap-3 px-5 py-2 border-t border-border text-xs text-muted-foreground shrink-0">
+        <div className="h-7 px-4 text-[11px] tabular-nums bg-muted/30 border-t border-border/70 flex items-center justify-between gap-3 text-muted-foreground shrink-0">
           <span>
             {t("pagination.showing", {
               from: currentPage * pageSize + 1,
@@ -146,42 +154,55 @@ export function TableView({
               total: totalCount,
             })}
           </span>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             {onPageSizeChange && (
-              <label className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5">
                 <span>{t("pagination.perPage")}</span>
-                <select
-                  value={pageSize}
-                  onChange={(event) =>
-                    onPageSizeChange(Number(event.target.value))
-                  }
-                  className="h-7 rounded border border-border bg-background px-2 text-xs text-foreground outline-none focus:border-primary"
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={(val) => onPageSizeChange(Number(val))}
                 >
-                  {TABLE_PAGE_SIZE_OPTIONS.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  <SelectTrigger
+                    size="sm"
+                    className="h-6 w-16 text-xs tabular-nums"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    {TABLE_PAGE_SIZE_OPTIONS.map((size) => (
+                      <SelectItem
+                        key={size}
+                        value={String(size)}
+                        className="tabular-nums"
+                      >
+                        {size}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             )}
-            <button
-              className="p-1 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
-              disabled={currentPage <= 0}
-              onClick={() => onPageChange(currentPage - 1)}
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <span className="px-2 font-medium text-foreground">
-              {currentPage + 1} / {totalPages}
-            </span>
-            <button
-              className="p-1 rounded hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
-              disabled={currentPage >= totalPages - 1}
-              onClick={() => onPageChange(currentPage + 1)}
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                className="h-5 w-5 inline-flex items-center justify-center rounded-[4px] hover:bg-accent hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                disabled={currentPage <= 0}
+                onClick={() => onPageChange(currentPage - 1)}
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <span className="px-1.5 font-medium text-foreground tabular-nums">
+                {currentPage + 1} / {totalPages}
+              </span>
+              <button
+                type="button"
+                className="h-5 w-5 inline-flex items-center justify-center rounded-[4px] hover:bg-accent hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                disabled={currentPage >= totalPages - 1}
+                onClick={() => onPageChange(currentPage + 1)}
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -195,11 +216,12 @@ export function RowActions({ onDelete }: { onDelete?: () => void }) {
     <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
       {onDelete && (
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             onDelete();
           }}
-          className="text-muted-foreground hover:text-red-400 p-1"
+          className="rounded-[4px] p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>

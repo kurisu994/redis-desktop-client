@@ -164,12 +164,12 @@ export function JsonViewer({
   return (
     <div className="flex-1 flex flex-col overflow-hidden">
       {/* 路径查询 + 操作栏 */}
-      <div className="flex items-center gap-2 px-4 py-1.5 border-b border-border text-xs">
+      <div className="flex items-center gap-2 px-4 py-1.5 border-b border-border/70 text-xs">
         <span className="text-muted-foreground font-medium shrink-0">
           {t("valueEditor.jsonPath")}:
         </span>
         <input
-          className="flex-1 min-w-0 bg-transparent border border-border rounded px-2 py-0.5 font-mono text-xs focus:outline-none focus:border-primary"
+          className="flex-1 min-w-0 h-6 rounded-[5px] bg-black/[0.045] dark:bg-white/[0.07] border border-transparent px-2 font-mono text-xs outline-none transition-colors focus:bg-background focus:border-ring"
           value={pathInput}
           onChange={(e) => setPathInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handlePathQuery()}
@@ -180,26 +180,20 @@ export function JsonViewer({
           variant="outline"
           onClick={handlePathQuery}
           disabled={loading}
-          className="h-6 text-xs"
         >
           {loading ? "..." : t("actions.search")}
         </Button>
 
-        <span className="text-border mx-1">|</span>
+        <span className="h-3.5 w-px bg-border/80" />
 
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={handleFormat}
-          className="h-6 text-xs"
-        >
+        <Button size="sm" variant="ghost" onClick={handleFormat}>
           {t("valueEditor.formatJson")}
         </Button>
 
         <div className="flex-1" />
         {isDirty && (
-          <Button size="sm" onClick={handleSave} className="h-6 text-xs">
-            <Save className="w-3 h-3" />
+          <Button size="sm" onClick={handleSave}>
+            <Save className="w-3.5 h-3.5" />
             {t("actions.save")}
           </Button>
         )}

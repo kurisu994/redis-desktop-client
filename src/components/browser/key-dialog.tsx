@@ -140,10 +140,10 @@ export function KeyDialog({ isOpen, onClose, onCreated }: KeyDialogProps) {
         <DialogHeader>
           <DialogTitle>{t("keyDialog.createKey")}</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4 py-2">
-          <div className="grid gap-4 sm:grid-cols-[1fr_180px_160px]">
-            <div className="space-y-2">
-              <Label>{t("keyDialog.keyName")}</Label>
+        <div className="space-y-3 py-1">
+          <div className="grid gap-3 sm:grid-cols-[1fr_180px_160px]">
+            <div className="space-y-1.5">
+              <Label className="text-[13px]">{t("keyDialog.keyName")}</Label>
               <Input
                 placeholder="user:profile:1001"
                 value={keyName}
@@ -151,13 +151,13 @@ export function KeyDialog({ isOpen, onClose, onCreated }: KeyDialogProps) {
                 autoFocus
               />
             </div>
-            <div className="space-y-2">
-              <Label>{t("keyDialog.keyType")}</Label>
+            <div className="space-y-1.5">
+              <Label className="text-[13px]">{t("keyDialog.keyType")}</Label>
               <Select
                 value={keyType}
                 onValueChange={(next) => setKeyType(next as KeyType)}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -169,10 +169,13 @@ export function KeyDialog({ isOpen, onClose, onCreated }: KeyDialogProps) {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label>{t("keyDialog.ttlOptional")}</Label>
+            <div className="space-y-1.5">
+              <Label className="text-[13px]">
+                {t("keyDialog.ttlOptional")}
+              </Label>
               <Input
                 type="number"
+                className="tabular-nums"
                 value={ttl}
                 onChange={(e) => setTtl(e.target.value)}
                 placeholder="-1"
@@ -180,10 +183,10 @@ export function KeyDialog({ isOpen, onClose, onCreated }: KeyDialogProps) {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             {requiresField && (
-              <div className="space-y-2">
-                <Label>
+              <div className="space-y-1.5">
+                <Label className="text-[13px]">
                   {keyType === "stream"
                     ? t("keyDialog.streamField")
                     : t("keyDialog.initialField")}
@@ -196,25 +199,28 @@ export function KeyDialog({ isOpen, onClose, onCreated }: KeyDialogProps) {
               </div>
             )}
             {keyType === "zset" && (
-              <div className="space-y-2">
-                <Label>{t("valueEditor.score")}</Label>
+              <div className="space-y-1.5">
+                <Label className="text-[13px]">{t("valueEditor.score")}</Label>
                 <Input
                   type="number"
+                  className="tabular-nums"
                   value={score}
                   onChange={(e) => setScore(e.target.value)}
                 />
               </div>
             )}
             {keyType === "list" && (
-              <div className="space-y-2">
-                <Label>{t("valueEditor.position")}</Label>
+              <div className="space-y-1.5">
+                <Label className="text-[13px]">
+                  {t("valueEditor.position")}
+                </Label>
                 <Select
                   value={position}
                   onValueChange={(next) => {
                     if (next === "head" || next === "tail") setPosition(next);
                   }}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -231,7 +237,11 @@ export function KeyDialog({ isOpen, onClose, onCreated }: KeyDialogProps) {
           </div>
 
           <ValueFormatEditor
-            label={<Label>{getInitialValueLabel(t, keyType)}</Label>}
+            label={
+              <Label className="text-[13px]">
+                {getInitialValueLabel(t, keyType)}
+              </Label>
+            }
             value={value}
             onValueChange={setValue}
             format={format}
@@ -240,12 +250,12 @@ export function KeyDialog({ isOpen, onClose, onCreated }: KeyDialogProps) {
             heightClassName="h-[320px]"
           />
         </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+        <DialogFooter className="pt-1">
+          <Button variant="outline" onClick={onClose}>
             {t("actions.cancel")}
           </Button>
           <Button onClick={handleCreate} disabled={saving || !canCreate}>
-            {saving && <Loader2 className="animate-spin" size={14} />}
+            {saving && <Loader2 className="size-3.5 animate-spin" />}
             {t("actions.create")}
           </Button>
         </DialogFooter>

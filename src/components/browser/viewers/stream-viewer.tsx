@@ -113,7 +113,10 @@ export function StreamViewer({
       <TableView
         headers={[t("valueEditor.streamId"), t("valueEditor.streamFields"), ""]}
         rows={entries.map((e, idx) => [
-          <span key="id" className="text-primary font-medium text-xs">
+          <span
+            key="id"
+            className="text-primary font-medium text-xs tabular-nums"
+          >
             {e.id}
           </span>,
           <TruncatedValue

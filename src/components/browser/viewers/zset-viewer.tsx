@@ -79,7 +79,7 @@ export function ZSetViewer({
       <TableView
         headers={[t("valueEditor.score"), t("valueEditor.member"), ""]}
         rows={members.map((m, idx) => [
-          <span key="s" className="text-primary font-medium">
+          <span key="s" className="text-primary font-medium tabular-nums">
             {m.score}
           </span>,
           <TruncatedValue

@@ -115,11 +115,11 @@ export function AddFieldDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4 py-2">
+        <div className="space-y-3 py-1">
           {/* Hash / Stream 需要 field — 编辑模式也可修改 */}
           {(mode === "hash" || mode === "stream") && (
-            <div className="space-y-2">
-              <Label>{t("valueEditor.field")}</Label>
+            <div className="space-y-1.5">
+              <Label className="text-[13px]">{t("valueEditor.field")}</Label>
               <Input
                 value={field}
                 onChange={(e) => setField(e.target.value)}
@@ -130,10 +130,11 @@ export function AddFieldDialog({
 
           {/* ZSet 需要 score */}
           {mode === "zset" && (
-            <div className="space-y-2">
-              <Label>{t("valueEditor.score")}</Label>
+            <div className="space-y-1.5">
+              <Label className="text-[13px]">{t("valueEditor.score")}</Label>
               <Input
                 type="number"
+                className="tabular-nums"
                 value={score}
                 onChange={(e) => setScore(e.target.value)}
               />
@@ -142,15 +143,15 @@ export function AddFieldDialog({
 
           {/* List 需要 position */}
           {mode === "list" && (
-            <div className="space-y-2">
-              <Label>{t("valueEditor.position")}</Label>
+            <div className="space-y-1.5">
+              <Label className="text-[13px]">{t("valueEditor.position")}</Label>
               <Select
                 value={position}
                 onValueChange={(val) => {
                   if (val === "head" || val === "tail") setPosition(val);
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -163,7 +164,9 @@ export function AddFieldDialog({
 
           {/* 所有类型都需要 value — 使用原生编辑区 + 格式切换栏 */}
           <ValueFormatEditor
-            label={<Label>{t("valueEditor.value")}</Label>}
+            label={
+              <Label className="text-[13px]">{t("valueEditor.value")}</Label>
+            }
             value={value}
             onValueChange={setValue}
             format={format}
@@ -171,12 +174,12 @@ export function AddFieldDialog({
             editorRef={textAreaRef}
           />
         </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
+        <DialogFooter className="pt-1">
+          <Button variant="outline" onClick={onClose}>
             {t("actions.cancel")}
           </Button>
           <Button onClick={handleSave} disabled={saving || !value.trim()}>
-            {saving && <Loader2 className="animate-spin" size={14} />}
+            {saving && <Loader2 className="size-3.5 animate-spin" />}
             {isEdit ? t("actions.save") : t("actions.add")}
           </Button>
         </DialogFooter>

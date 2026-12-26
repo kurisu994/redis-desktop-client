@@ -713,14 +713,14 @@ export function DataBrowser() {
       <div className="flex-1 flex overflow-hidden">
         {/* 左栏：Key 列表（可拖拽调宽） */}
         <div
-          className="flex flex-col border-r border-border dark:bg-[#0E0E11] shrink-0"
+          className="flex flex-col bg-muted/25 shrink-0"
           style={{ width: `${panelWidth}px` }}
         >
           <div className="flex-1 overflow-y-auto">
             {!loading && displayKeys.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center gap-2 px-6 text-center text-muted-foreground">
-                <SearchX className="w-9 h-9 opacity-30" />
-                <p className="text-sm font-medium text-foreground/80">
+                <SearchX className="w-8 h-8 opacity-25 stroke-[1.5]" />
+                <p className="text-[13px] font-medium text-foreground/80">
                   {hasActiveFilter
                     ? t("browser.noMatchingKeys")
                     : t("browser.noKeys")}
@@ -752,8 +752,8 @@ export function DataBrowser() {
             )}
           </div>
 
-          {/* Key 列表底部状态 */}
-          <div className="px-4 py-2 text-xs border-t border-border flex justify-between items-center text-zinc-500">
+          {/* Key 列表底部 macOS Status Bar */}
+          <div className="h-7 px-3 text-[11px] tabular-nums border-t border-border/70 bg-muted/30 flex items-center justify-between text-muted-foreground shrink-0">
             <span>{t("browser.totalKeys", { count: displayKeys.length })}</span>
             {loading && (
               <span className="text-primary animate-pulse">
@@ -763,9 +763,9 @@ export function DataBrowser() {
           </div>
         </div>
 
-        {/* 拖拽分隔条 */}
+        {/* 拖拽分隔条（macOS hairline 风格，1px 视觉线 + 充裕热区） */}
         <div
-          className="w-1 cursor-col-resize hover:bg-primary/30 active:bg-primary/50 transition-colors shrink-0"
+          className="w-px bg-border/80 relative z-10 cursor-col-resize hover:bg-primary/60 active:bg-primary transition-colors shrink-0 after:absolute after:inset-y-0 after:-inset-x-1.5 after:content-['']"
           onMouseDown={(e) => {
             isDragging.current = true;
             dragStartX.current = e.clientX;
@@ -776,7 +776,7 @@ export function DataBrowser() {
         />
 
         {/* 右栏：值编辑器 */}
-        <div className="flex-1 flex flex-col min-w-0 dark:bg-[#151619]">
+        <div className="flex-1 flex flex-col min-w-0 bg-background">
           {selectedKey && keyInfo ? (
             <>
               <KeyDetail
@@ -799,28 +799,28 @@ export function DataBrowser() {
               />
             </>
           ) : selectedKey && keyExpired ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-3">
-              <Database className="w-12 h-12 opacity-20" />
-              <p className="text-sm">{t("browser.selectedKeyExpired")}</p>
+            <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-2.5">
+              <Database className="w-8 h-8 opacity-25 stroke-[1.5]" />
+              <p className="text-[13px]">{t("browser.selectedKeyExpired")}</p>
             </div>
           ) : selectedKey ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-3">
-              <Loader2 className="w-8 h-8 animate-spin opacity-40" />
-              <p className="text-sm">{t("browser.scanning")}</p>
+            <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-2.5">
+              <Loader2 className="w-5 h-5 animate-spin opacity-50" />
+              <p className="text-[13px]">{t("browser.scanning")}</p>
             </div>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-3">
-              <Database className="w-12 h-12 opacity-20" />
-              <p className="text-sm">{t("browser.selectKey")}</p>
+            <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-2.5">
+              <Database className="w-8 h-8 opacity-25 stroke-[1.5]" />
+              <p className="text-[13px]">{t("browser.selectKey")}</p>
             </div>
           )}
         </div>
       </div>
 
-      {/* 批量操作浮动工具栏 */}
+      {/* 批量操作浮动底栏 */}
       {checkedKeys.size > 0 && (
-        <div className="flex items-center gap-3 px-4 py-2.5 border-t border-border bg-card/95 backdrop-blur-sm">
-          <span className="text-sm font-medium">
+        <div className="h-10 px-3 border-t border-border/70 bg-popover/85 backdrop-blur-xl flex items-center gap-2 shrink-0">
+          <span className="text-xs font-medium tabular-nums text-foreground">
             {t("browser.batchSelected", { count: checkedKeys.size })}
           </span>
           <Button size="sm" variant="outline" onClick={handleToggleSelectAll}>
@@ -835,13 +835,19 @@ export function DataBrowser() {
             )}
           </Button>
           <div className="flex-1" />
-          <Button size="sm" variant="outline" onClick={handleBatchExport}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="tabular-nums"
+            onClick={handleBatchExport}
+          >
             <Download className="w-3.5 h-3.5" />
             {t("browser.batchExport", { count: checkedKeys.size })}
           </Button>
           <Button
             size="sm"
             variant="destructive"
+            className="tabular-nums"
             onClick={() => setShowBatchDeleteConfirm(true)}
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -851,9 +857,10 @@ export function DataBrowser() {
             size="icon"
             variant="ghost"
             onClick={clearCheckedKeys}
-            className="h-8 w-8"
+            className="h-7 w-7"
+            aria-label={t("actions.close")}
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" />
           </Button>
         </div>
       )}
