@@ -123,3 +123,11 @@ main 发布提交 f6919c1 的六项 CI 全成功后推送 v0.2.11 标签，Relea
 
 - 许可证切换变更经前后端 lint/typecheck/clippy 验证通过后，已提交并推送至 `origin/main`。
 
+
+## 2026-12-26 — 排查 macOS 打包排队超时、拆分构建机池并发布 v0.2.13
+
+- 核查 GitHub Actions Run `#51757335779`（`v0.2.12` Release）与 `#51758825727`（`main` CI）注解，确认 macOS 失败根因为 `macos-latest`（macOS 26 Arm64）托管机池容量紧张导致排队 15 分钟未分配 Runner，本地 macOS `cargo clippy` 编译正常。
+- 已通过 `gh run rerun 51757335779 --failed` 先重跑 `v0.2.12` 失败的 macOS 任务尝试补齐产物。
+- 修改 `.github/workflows/ci.yml` 与 `.github/workflows/release.yml`（提交 `4cdf6d0`）：将 `aarch64-apple-darwin` 固定为 `macos-15`、`x86_64-apple-darwin` 改用独立 Intel 池 `macos-15-intel`，并在 Job 名称附带 `${{ matrix.target }}`，同步更新 `memory-bank/32-ci-release.md`。
+- 同步版本号至 `0.2.13`（`package.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`、`src-tauri/tauri.conf.json`、`CHANGELOG.md` 与记忆银行），准备提交并推送 `main` 与 `v0.2.13` annotated tag 触发完整三端发布。
+
